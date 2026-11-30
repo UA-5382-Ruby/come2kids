@@ -6,9 +6,10 @@ Tip: every item should land as its own small PR with a test that fails before th
 
 ## Stage 1 — Immediately (security and bugs)
 
+- [x] **Make the production Docker image build again (libffi) and build it in CI** — S — *done in this PR* — [H-7](AUDIT_REPORT.md#h-7-the-production-docker-image-cannot-be-built--fiddle-needs-libffi-verified)
 - [ ] **Stop leaking author e-mail/phone/birth date in public Q&A** — S — [C-1](AUDIT_REPORT.md#c-1-public-qa-endpoints-expose-personal-data-of-every-author-verified)
-- [ ] **Fix 500 on guest `GET /questions` for authors with an avatar** (same PR as above is fine) — S — [H-6](AUDIT_REPORT.md#h-6-guest-get-questions-returns-500-once-any-author-has-an-avatar-verified-in-the-test-environment)
-- [ ] **Replace undefined `ErrorCodes::VALIDATION_ERROR` + add negative specs** (blank question/answer → 422) — S — [H-4](AUDIT_REPORT.md#h-4-an-empty-question-or-answer-crashes-with-http-500--errorcodesvalidation_error-does-not-exist-verified)
+- [x] **Fix 500 on guest `GET /questions` for authors with an avatar** (same PR as above is fine) — S — *done in this PR* — [H-6](AUDIT_REPORT.md#h-6-guest-get-questions-returns-500-once-any-author-has-an-avatar-verified-in-the-test-environment)
+- [x] **Replace undefined `ErrorCodes::VALIDATION_ERROR` + add negative specs** (blank question/answer → 422) — S — *done in this PR* — [H-4](AUDIT_REPORT.md#h-4-an-empty-question-or-answer-crashes-with-http-500--errorcodesvalidation_error-does-not-exist-verified)
 - [ ] **Make Sidekiq Web fail closed** (no credentials → not mounted in production) — S — [H-1](AUDIT_REPORT.md#h-1-sidekiq-dashboard-is-open-when-the-credentials-are-not-configured-verified)
 - [ ] **Make `JWT_SECRET` mandatory in production; fix `.env.example` (`RAILS_ENV`, placeholder secret, `JWT_SECRET`)** — S — [H-3](AUDIT_REPORT.md#h-3-envexample-ships-predictable-secrets-and-production-defaults-jwt-falls-back-to-secret_key_base)
 - [ ] **Guard destructive seeds (reference vs demo data, no known passwords in production)**; verify what `db:prepare` does on an empty production DB — S–M — [H-2](AUDIT_REPORT.md#h-2-seeds-are-destructive-unguarded-and-create-known-password-accounts)

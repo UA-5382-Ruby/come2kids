@@ -4,6 +4,10 @@
 > [DOCS_REVIEW.md](DOCS_REVIEW.md). Prioritised to-do list: [ACTION_PLAN.md](ACTION_PLAN.md).
 > Ready-to-paste issues: [SUGGESTED_ISSUES.md](SUGGESTED_ISSUES.md).
 >
+> **Update:** this PR also contains a few low-risk fixes (H-4, H-6, H-7, the compose part of H-3, the Dockerfile part of M-8,
+> CI artifacts). Findings fixed here carry a **Status: fixed in this PR** line. The condensed, table-style summary is in
+> [../AUDIT.md](../AUDIT.md).
+>
 > Snapshot: `main` at the time of the audit (386 commits, Rails 8.1.4.1, Ruby 4.0.10 per `api/.ruby-version`).
 > Paths are relative to the repository root. Everything marked **verified** was reproduced by running the code;
 > things I could only infer from reading are marked **needs verification**.
@@ -15,9 +19,10 @@
 | `bin/rubocop` (397 files) | 0 offenses |
 | `bin/brakeman` (8.1.1, 34 controllers / 27 models) | 0 warnings |
 | `bin/bundler-audit` | No vulnerable gems (advisory DB of the audit day) |
-| `bundle exec rspec` (PostgreSQL 17 + Redis, no MongoDB — same as CI) | 845 examples, 0 failures, ~35 s; passes under `--order random` |
+| `bundle exec rspec` (PostgreSQL 17 + Redis, no MongoDB — same as CI) | 845 examples, 0 failures, ~35 s; passes under `--order random`. After the fixes in this PR: 848 examples, 0 failures, 96.21 % |
 | SimpleCov (`api/spec/spec_helper.rb`) | **96.03 %** line coverage (3655 / 3806); no branch coverage; no minimum threshold |
-| `rake rswag:specs:swaggerize` | Works (467 examples) — but the output is git-ignored |
+| `rake rswag:specs:swaggerize` | Works (467–470 examples) — but the output is git-ignored |
+| `docker build api` (Docker 29, Ruby 4.0.10 image) | **Failed on `main`** (fiddle needs libffi, see H-7); passes after the fix in this PR; image 936 MB |
 | Throwaway request specs (kept outside the repo) | Used to reproduce the bugs marked **verified** below |
 | Secret scan of the full git history (386 commits) | No real secrets found; only template values (see H-3) |
 
@@ -135,7 +140,7 @@ Format: **Severity · Where · Why · How to fix · Effort** (S ≤ half a day, 
   (`Password123`), `:222` (`User12345`). `api/bin/docker-entrypoint:5` runs `./bin/rails db:prepare`.
 - **Why:** Running `db:seed` against a populated database wipes real data. `db:prepare` seeds a *freshly created*
   database (Rails behaviour for newly created DBs — **needs verification** by booting the production compose on an empty
-  volume), so the first production boot could create a moderator with a guessable password. Faker is not an obstacle: `Gemfile:65-97` puts it in `group :development, :test`, but `api/Dockerfile:33` sets only `BUNDLE_WITHOUT="development"`, so Bundler still installs gems that also belong to `:test` (also true for `rubocop`, `pdf-reader` …, which therefore ship in the production image — image size/attack surface; **needs verification** with `docker build`).
+  volume), so the first production boot could create a moderator with a guessable password. Faker is not an obstacle: `Gemfile:65-97` puts it in `group :development, :test`, but `api/Dockerfile:33` sets only `BUNDLE_WITHOUT="development"`, so Bundler still installs gems that also belong to `:test` (also true for `rubocop`, `pdf-reader` …). **Verified** with `docker build` + `bundle list` in the built image: `rubocop`, `rspec-core`, `factory_bot`, `faker`, `brakeman`, `pdf-reader`, `fiddle` are all present in the production image (936 MB). Moving them out is a behaviour change (the seeds use Faker, so the first-boot `db:prepare` would then fail), which is why it is a recommendation and not part of this PR.
   `docs/DATABASE.md:148` also describes the seeds as "idempotent (safe to run multiple times)", which is false because of the `delete_all` calls.
 - **How to fix:** split reference data from demo data and refuse to run demo data in production:
   ```ruby
@@ -150,6 +155,7 @@ Format: **Severity · Where · Why · How to fix · Effort** (S ≤ half a day, 
 
 #### H-3. `.env.example` ships predictable secrets and production defaults; JWT falls back to `secret_key_base`
 - **Severity:** High
+- **Status:** 🟡 partly fixed in this PR: `compose.yaml` now passes `JWT_SECRET` (empty value still falls back, because `JwtService` uses `.presence`) and `.env.production.example` documents it. Still open: `.env.example` values and failing fast in production.
 - **Where:** `.env.example:9-11` (`RAILS_ENV=production`, `RAILS_LOG_LEVEL=debug`,
   `SECRET_KEY_BASE=0123456789abcdef…`); `api/app/services/jwt_service.rb:8-9` (`SECRET_KEY = env_secret || Rails.application.secret_key_base`);
   `compose.yaml:13-16` (the shared `x-api-env` block) passes `SECRET_KEY_BASE` but not `JWT_SECRET`, so in Docker the JWT signing key *is* `SECRET_KEY_BASE`.
@@ -168,6 +174,7 @@ Format: **Severity · Where · Why · How to fix · Effort** (S ≤ half a day, 
 
 #### H-4. An empty question or answer crashes with HTTP 500 — `ErrorCodes::VALIDATION_ERROR` does not exist *(verified)*
 - **Severity:** High
+- **Status:** ✅ fixed in this PR (`create_service.rb` ×2 now use `VALIDATION_FAILED`; two request specs added, they fail without the fix).
 - **Where:** `api/app/services/questions/create_service.rb:30` and `api/app/services/answers/create_service.rb:32` use
   `Api::ErrorCodes::VALIDATION_ERROR`; `api/app/errors/api/error_codes.rb:10` only defines `VALIDATION_FAILED`.
 - **Why:** The first invalid input raises `NameError` → `INTERNAL_SERVER_ERROR`. A client-side mistake is reported as a server
@@ -203,6 +210,7 @@ Format: **Severity · Where · Why · How to fix · Effort** (S ≤ half a day, 
 
 #### H-6. Guest `GET /questions` returns 500 once any author has an avatar *(verified in the test environment)*
 - **Severity:** High
+- **Status:** ✅ fixed in this PR (`UserBlueprint` reuses `User#avatar_url`; request spec added). C-1 (do not embed this blueprint publicly) is still open.
 - **Where:** `api/app/serializers/api/user_blueprint.rb:10-12` calls `user.avatar.url`; `api/app/models/user.rb:40-43` has a
   working `avatar_url` that uses `rails_blob_path(only_path: true)`.
 - **Why:** With the Disk storage service (`api/config/environments/production.rb:24` also uses `:local`) Rails raises
@@ -213,6 +221,29 @@ Format: **Severity · Where · Why · How to fix · Effort** (S ≤ half a day, 
   # api/app/serializers/api/user_blueprint.rb
   field(:avatar_url) { |user| user.avatar_url } # uses rails_blob_path(only_path: true), no host needed
   ```
+- **Effort:** S
+
+#### H-7. The production Docker image cannot be built — `fiddle` needs libffi *(verified)*
+- **Severity:** High
+- **Status:** ✅ fixed in this PR.
+- **Where:** `api/Dockerfile:41` (build-stage packages; `libffi-dev` was missing from this line before the fix) and `:33` (`BUNDLE_WITHOUT="development"`); `api/Gemfile:85` (`gem 'fiddle'` in `group :development, :test`).
+- **Why:** `docker build api` stops at `bundle install` with *"An error occurred while installing fiddle (1.1.8)… checking for ffi.h... no"*.
+  Because only the `development` group is excluded, test-group gems are still compiled for production. The failure is the
+  same with the previously pinned `RUBY_VERSION=4.0.7`, so it is not caused by the Ruby bump. Since CI never built the image, nobody noticed;
+  `compose.yaml` (which builds `./api`) was therefore broken too.
+- **How to fix:** install the headers in the build stage (and the shared library at runtime), and let CI build the image:
+  ```dockerfile
+  apt-get install --no-install-recommends -y build-essential git libffi-dev libpq-dev libvips libyaml-dev pkg-config   # build stage
+  apt-get install --no-install-recommends -y curl libffi8 libjemalloc2 libvips postgresql-client                       # base stage
+  ```
+  ```yaml
+  # .github/workflows/ci.yml
+  docker_build:
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build --tag come2kids-api:ci api
+  ```
+  Longer term: `BUNDLE_WITHOUT="development:test"` (see H-2 for the Faker/seeds caveat).
 - **Effort:** S
 
 ### Medium
@@ -279,6 +310,7 @@ Format: **Severity · Where · Why · How to fix · Effort** (S ≤ half a day, 
 - **Effort:** S–M
 
 #### M-7. Swagger is not part of the workflow, and a third of the API is undocumented
+- **Status:** 🟡 in this PR CI now runs `rake rswag:specs:swaggerize` and uploads `swagger.yaml` as an artifact (`.github/workflows/ci.yml:132`). The file is still git-ignored and the 26 missing operations are still undocumented.
 - **Where:** `.gitignore:133` ignores `/api/swagger/`; `.github/workflows/ci.yml` has no swagger step (open issue #109 asks for it); `api/config/routes.rb:7-10` mounts Swagger UI only in dev/test. Comparing `rails routes` with the generated YAML: 83 route operations vs 57 documented. Missing: event and organization **reviews**, **questions/answers/hide**, **orders** (create/show/my), **ticket** `show`/`my`, and the PATCH aliases. Only 1 response has an `example`; 38 of 57 operations declare `security`; the `422` of `PUT /users/me` has a non-standard shape (`docs/API.md:21`).
 - **Why:** The front-end team has no stable contract for ordering and Q&A — the most important flows.
 - **How to fix:** add the specs below in the existing rswag style, then commit the generated file and check it in CI:
@@ -292,7 +324,8 @@ Format: **Severity · Where · Why · How to fix · Effort** (S ≤ half a day, 
 #### M-8. `bin/ci` runs Minitest, which the project does not use; local setup is not reproducible
 - **Where:** `api/config/ci.rb:12-13` (`bin/rails test`, `db:seed:replant`); `api/Dockerfile:17` (`ARG RUBY_VERSION=4.0.7` vs `api/.ruby-version` 4.0.10 — the Dockerfile comment on line 16 says they must match); `api/spec/spec_helper.rb:60-104` wraps the recommended RSpec options (`config.order = :random`, …) in `=begin/=end`; `.gitignore:59` ignores `.rspec`, so `--require spec_helper` is not shared.
 - **Why:** `bin/ci` silently runs zero tests and seeds the test DB with destructive seeds; the Docker image can drift from CI.
-- **How to fix:** point `ci.rb` at `bundle exec rspec`, bump the ARG, enable random order and commit `.rspec` (remove from `.gitignore`).
+- **Status:** 🟡 the Dockerfile `ARG RUBY_VERSION` is fixed in this PR (4.0.10).
+- **How to fix:** point `ci.rb` at `bundle exec rspec`, (done: bump the ARG), enable random order and commit `.rspec` (remove from `.gitignore`).
 - **Effort:** S
 
 #### M-9. Migrations: irreversible and data-changing

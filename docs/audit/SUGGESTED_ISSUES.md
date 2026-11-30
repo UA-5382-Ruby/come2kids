@@ -4,6 +4,9 @@ Ready to paste. Each block has a **Title**, **Labels** and a **Body**. Labels us
 `testing`, `good first issue`, `enhancement`, `devops` (create any that do not exist yet). Details and code samples live in
 [AUDIT_REPORT.md](AUDIT_REPORT.md) / [DOCS_REVIEW.md](DOCS_REVIEW.md); recommended order is in [ACTION_PLAN.md](ACTION_PLAN.md).
 
+> **Already fixed in PR #169:** the issues for H-4 (blank question/answer → 500), H-6 (avatar → 500) and the Docker build (H-7) — skip them
+> or close them with the PR. The compose half of H-3 is also done.
+
 ---
 
 ## Security and bugs (do first)
