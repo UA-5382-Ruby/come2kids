@@ -26,6 +26,16 @@ RSpec.describe 'Api::V1 Questions and Answers', type: :request do
       expect(ids).to eq([ visible.id ])
       expect(response.parsed_body['data'].first['answers'].size).to eq(1)
     end
+
+    it 'does not fail when an author has an avatar' do
+      author = create(:user)
+      author.avatar.attach(io: StringIO.new('img'), filename: 'a.png', content_type: 'image/png')
+      create(:question, target: event, author: author)
+
+      get "/api/v1/events/#{event.id}/questions"
+
+      expect(response).to have_http_status(:ok)
+    end
   end
 
   describe 'POST /api/v1/events/:event_id/questions' do
@@ -36,6 +46,15 @@ RSpec.describe 'Api::V1 Questions and Answers', type: :request do
 
       expect(response).to have_http_status(:created)
       expect(response.parsed_body['data']['text']).to eq('What age group is this for?')
+    end
+
+    it 'returns 422 VALIDATION_FAILED for a blank text' do
+      post "/api/v1/events/#{event.id}/questions",
+           params: { text: '' },
+           headers: auth_headers(user)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['code']).to eq('VALIDATION_FAILED')
     end
   end
 
@@ -49,6 +68,17 @@ RSpec.describe 'Api::V1 Questions and Answers', type: :request do
 
       expect(response).to have_http_status(:created)
       expect(response.parsed_body['data']['text']).to eq('Ages 5 to 12.')
+    end
+
+    it 'returns 422 VALIDATION_FAILED for a blank answer' do
+      question = create(:question, target: event, author: user)
+
+      post "/api/v1/questions/#{question.id}/answers",
+           params: { text: '' },
+           headers: auth_headers(organization.owner)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['code']).to eq('VALIDATION_FAILED')
     end
 
     it 'forbids regular user from answering' do

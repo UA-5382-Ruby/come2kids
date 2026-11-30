@@ -27,7 +27,7 @@ module Questions
         Success(question)
       else
         Failure(Api::ApplicationError.new(
-                  code: Api::ErrorCodes::VALIDATION_ERROR,
+                  code: Api::ErrorCodes::VALIDATION_FAILED,
                   message: 'Validation failed.',
                   details: question.errors.full_messages
                 ))
