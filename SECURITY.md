@@ -8,6 +8,9 @@ Use GitHub's private reporting instead:
 **Security tab → "Report a vulnerability"** in this repository
 (<https://github.com/UA-5382-Ruby/come2kids/security/advisories/new>).
 
+If that button is not available, open a public issue titled **"Security contact request"** that
+contains *no technical details*, and a maintainer will arrange a private channel.
+
 Include what you found, the endpoint or file involved, and steps to reproduce.
 We aim to acknowledge a report within 5 working days.
 
