@@ -55,7 +55,7 @@ hard to fix: most Critical/High items are one-file changes with an obvious test 
 
 1. **Zero findings from Rubocop, Brakeman and bundler-audit**, and all three run in CI (`.github/workflows/ci.yml`).
 2. **845 passing, order-independent tests, 96 % line coverage**, with reusable authorization examples
-   (`api/spec/support/shared_examples/authorization.rb:14-60`) that assert both status *and* the error `code`.
+   (`api/spec/support/shared_examples/authorization.rb:17-50`) that assert both status *and* the error `code`.
 3. **Pundit deny-by-default** with `after_action :verify_authorized` (`api/app/controllers/concerns/authorizable.rb:3-14`),
    so a forgotten `authorize` call fails loudly. IDOR is handled for orders, tickets, subscriptions and reviews
    (`record.user_id == user.id` in the policies).
@@ -208,8 +208,11 @@ Format: **Severity · Where · Why · How to fix · Effort** (S ≤ half a day, 
 - **Why:** With the Disk storage service (`api/config/environments/production.rb:24` also uses `:local`) Rails raises
   `ArgumentError: Cannot generate URL … please set ActiveStorage::Current.url_options`. One user with an avatar breaks
   the public Q&A list for everybody. Production behaviour **needs verification**, but the code path is the same.
-- **How to fix:** reuse the model method — `field(:avatar_url) { |user| user.avatar_url }` — and, better, stop embedding
-  this blueprint in public payloads (C-1).
+- **How to fix:** reuse the model method and, better, stop embedding this blueprint in public payloads (C-1):
+  ```ruby
+  # api/app/serializers/api/user_blueprint.rb
+  field(:avatar_url) { |user| user.avatar_url } # uses rails_blob_path(only_path: true), no host needed
+  ```
 - **Effort:** S
 
 ### Medium
