@@ -59,7 +59,7 @@ copied to a server.
 **Acceptance criteria**
 - [ ] Local template uses `RAILS_ENV=development`, placeholder secrets
 - [ ] `JwtService` raises in production when `JWT_SECRET` is blank
-- [ ] `JWT_SECRET` added to `.env.production.example` and `compose.yaml`
+- [ ] `JWT_SECRET` added to `.env.production.example` and the `x-api-env` block of `compose.yaml`
 
 ### 6. Seeds delete data and create known-password accounts
 **Labels:** `security`, `bug`  · **Severity:** High · **Effort:** S–M
@@ -79,7 +79,7 @@ which may seed a freshly created production DB (needs verification). `docs/DATAB
 **Acceptance criteria**
 - [ ] Use `Event.publicly_visible` / `Organization.publicly_visible`
 - [ ] Specs: draft event, blocked organization → 404 for list and create
-- [ ] Check `event_reviews_controller` and `organization_reviews_controller` for the same pattern
+- [ ] Also fix `event_reviews_controller.rb:10,22` and `organization_reviews_controller.rb:10,22` (same `Event.find` / `Organization.find` pattern)
 
 ### 8. Malformed query parameters cause 500 errors
 **Labels:** `bug`, `good first issue`  · **Severity:** Medium · **Effort:** S

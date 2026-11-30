@@ -135,7 +135,7 @@ Format: **Severity · Where · Why · How to fix · Effort** (S ≤ half a day, 
   (`Password123`), `:222` (`User12345`). `api/bin/docker-entrypoint:5` runs `./bin/rails db:prepare`.
 - **Why:** Running `db:seed` against a populated database wipes real data. `db:prepare` seeds a *freshly created*
   database (Rails behaviour for newly created DBs — **needs verification** by booting the production compose on an empty
-  volume), so the first production boot could create a moderator with a guessable password.
+  volume), so the first production boot could create a moderator with a guessable password. Faker is not an obstacle: `Gemfile:65-97` puts it in `group :development, :test`, but `api/Dockerfile:33` sets only `BUNDLE_WITHOUT="development"`, so Bundler still installs gems that also belong to `:test` (also true for `rubocop`, `pdf-reader` …, which therefore ship in the production image — image size/attack surface; **needs verification** with `docker build`).
   `docs/DATABASE.md:148` also describes the seeds as "idempotent (safe to run multiple times)", which is false because of the `delete_all` calls.
 - **How to fix:** split reference data from demo data and refuse to run demo data in production:
   ```ruby
@@ -152,7 +152,7 @@ Format: **Severity · Where · Why · How to fix · Effort** (S ≤ half a day, 
 - **Severity:** High
 - **Where:** `.env.example:9-11` (`RAILS_ENV=production`, `RAILS_LOG_LEVEL=debug`,
   `SECRET_KEY_BASE=0123456789abcdef…`); `api/app/services/jwt_service.rb:8-9` (`SECRET_KEY = env_secret || Rails.application.secret_key_base`);
-  `compose.yaml` does not pass `JWT_SECRET` (needs verification of the final env list).
+  `compose.yaml:13-16` (the shared `x-api-env` block) passes `SECRET_KEY_BASE` but not `JWT_SECRET`, so in Docker the JWT signing key *is* `SECRET_KEY_BASE`.
 - **Why:** A student who copies `.env.example` to a server gets a publicly known signing secret → anybody can forge a JWT
   for any user id (including a moderator). The "local" template also runs Rails in production mode with debug logs. The
   full-history scan found no real secret, so this is a *template* problem, but the template is exactly what gets copied.
@@ -163,7 +163,7 @@ Format: **Severity · Where · Why · How to fix · Effort** (S ≤ half a day, 
   SECRET_KEY = ENV['JWT_SECRET'].presence ||
                (Rails.env.production? ? raise('JWT_SECRET must be set') : Rails.application.secret_key_base)
   ```
-  Add `JWT_SECRET=change-me` to `.env.production.example` and to the compose `environment:` list.
+  Add `JWT_SECRET=change-me` to `.env.production.example` and `JWT_SECRET: ${JWT_SECRET}` to the `x-api-env` block in `compose.yaml`.
 - **Effort:** S
 
 #### H-4. An empty question or answer crashes with HTTP 500 — `ErrorCodes::VALIDATION_ERROR` does not exist *(verified)*
@@ -192,7 +192,7 @@ Format: **Severity · Where · Why · How to fix · Effort** (S ≤ half a day, 
 - **Why:** `GET /events/:id` of a draft returns 404, but `GET /events/:id/questions` of the same draft returns 200, and a
   logged-in user can post a question to it (201) — the same for a blocked organization. This leaks the existence of
   unpublished events/orgs and bypasses the "blocked organization is hidden" rule (FR-MOD-5, documented in `docs/API.md:199-200`).
-  Review controllers should be checked for the same pattern (**needs verification**).
+  The review controllers have the same pattern — `api/app/controllers/api/v1/event_reviews_controller.rb:10,22` and `organization_reviews_controller.rb:10,22` use `Event.find` / `Organization.find` (confirmed by reading; the impact is smaller because creating a review requires attending the event, but `index` still answers 200 instead of 404 for hidden targets).
 - **How to fix:**
   ```ruby
   ['Event', Event.publicly_visible.find(params[:event_id]).id]
@@ -247,9 +247,9 @@ Format: **Severity · Where · Why · How to fix · Effort** (S ≤ half a day, 
 - **Where:** `api/app/controllers/api/v1/auth_controller.rb:6-10` is the only `rate_limit`. Register returns 422 `email taken`
   (verified); `Organizations::ManagersController` returns `USER_NOT_FOUND` / `ALREADY_MEMBER` for arbitrary e-mails.
   No throttling on register, confirm/reset, question and order creation. `cache_store` is `:memory_store` in dev/test
-  (`config/environments/development.rb:29`); the production store for `rate_limit` **needs verification** (it must be shared between processes, e.g. Redis/Solid Cache).
+  (`config/environments/development.rb:29`); production uses `:solid_cache_store` (`config/environments/production.rb:49`), which is shared between processes, so `rate_limit` works there as designed (the Solid Cache database must exist in Compose — see `docs/SETUP.md:138-139`).
 - **Why:** Account/e-mail discovery, signup spam and e-mail flooding.
-- **How to fix:** add `rate_limit to: 10, within: 1.hour, only: :register` (and for question/order creation), return 202 with a generic message on registration for existing e-mails, and make sure `config.cache_store` in production is shared.
+- **How to fix:** add `rate_limit to: 10, within: 1.hour, only: :register` (and for question/order creation), return 202 with a generic message on registration for existing e-mails, and keep the shared Solid Cache store in production.
 - **Effort:** M
 
 #### M-4. Production hardening is commented out; uploads are not persisted
@@ -331,6 +331,7 @@ Format: **Severity · Where · Why · How to fix · Effort** (S ≤ half a day, 
 #### L-2. Unused or questionable gems
 - **Where:** `api/Gemfile:53` `mailtrap`; `:85` `fiddle`; `:99` `active_storage_validations` (the model validates manually in `User#acceptable_avatar`); `:101` `aws-sdk-s3` (no `cloudflare` service is active); `:63` `chunky_png` (only needed transitively by `rqrcode`); `:45-49` `kamal`/`thruster` (deploy file is the scaffold, M-4). No references were found in `app/`, `lib/`, `config/` or `spec/`.
 - **Fix:** remove what you do not use (`bundle remove mailtrap`), re-run specs. **Effort:** S
+- `bundle outdated --only-explicit` (run during the audit) shows only minor updates: `jwt` 3.3.1 → 3.3.2, `aws-sdk-s3` 1.245.2 → 1.246.0, `rubocop-rspec` 3.10.2 → 3.11.0 — nothing urgent, Dependabot will propose them.
 
 #### L-3. Dead or stray code and config
 - `api/errors/api_error.rb` (outside `app/`, identical to `api/app/errors/api_error.rb`); `api/docker-compose.yml` (Redis only, collides with the root `compose.yaml`); `api/app/serializers/user_serializer.rb:3` (plain class next to Blueprinter); `api/config/routes.rb:157-161` dev route without a controller (returns 404); `api/config/application.rb:40-42` Active Record encryption keys while `encrypts` is never used; `api/config/bundler-audit.yml:5` still has the placeholder `CVE-THAT-DOES-NOT-APPLY`; `User#is_email_confirmed` *and* `email_confirmed?` (`auth_controller.rb:23`).
@@ -402,7 +403,7 @@ See M-13 and L-1.
 
 ### 10. Dependencies
 Rails 8.1.4.1 and Ruby 4.0.10 are current; bundler-audit is clean. Dependabot is enabled (23 Dependabot PRs so far). Remove the unused gems (L-2).
-`bundle outdated` was not part of this audit.
+`bundle outdated --only-explicit` shows only three minor updates (see L-2).
 
 ---
 
@@ -410,7 +411,7 @@ Rails 8.1.4.1 and Ruby 4.0.10 are current; bundler-audit is clean. Dependabot is
 
 | Check | Reason |
 | --- | --- |
-| Production runtime behaviour (TLS, proxy, Host header, storage on a real disk, rate-limit cache store) | No production environment/deploy target; marked **needs verification** above |
+| Production runtime behaviour (TLS, proxy, Host header, storage on a real disk, Solid Cache database in Compose) | No production environment/deploy target; marked **needs verification** above |
 | `db:prepare` seeding a fresh production DB (H-2) | Reasoned from Rails source; not run against the production compose |
 | MongoDB-dependent paths (activity/failure logs) | Mongo is not started in CI either; the relevant code is only partly covered (`logs_failures_to_mongo.rb` 64 %); how the specs cope without Mongo was not investigated |
 | Full `docker compose up` stack, Mailpit, real SMTP | Out of scope for a read-only audit environment |
@@ -418,5 +419,5 @@ Rails 8.1.4.1 and Ruby 4.0.10 are current; bundler-audit is clean. Dependabot is
 | Swagger UI "Try it out" and Sidekiq Web CSRF/session behaviour in a browser | No browser session |
 | Front-end JWT storage | `web/` is a placeholder (`web/README.md`) |
 | External links (e.g. the dbdiagram.io ERD referenced in `docs/DATABASE.md:178`) | Cannot be verified from the audit environment |
-| `bundle outdated` / licence review | Not run; bundler-audit and Dependabot cover advisories |
+| Licence review of gems | Not run; bundler-audit and Dependabot cover advisories |
 | Ruby version | Audit ran on Ruby 4.0.9 locally vs `.ruby-version` 4.0.10 (no effect on the results expected) |

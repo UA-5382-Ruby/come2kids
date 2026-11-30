@@ -12,7 +12,7 @@ Tip: every item should land as its own small PR with a test that fails before th
 - [ ] **Make Sidekiq Web fail closed** (no credentials → not mounted in production) — S — [H-1](AUDIT_REPORT.md#h-1-sidekiq-dashboard-is-open-when-the-credentials-are-not-configured-verified)
 - [ ] **Make `JWT_SECRET` mandatory in production; fix `.env.example` (`RAILS_ENV`, placeholder secret, `JWT_SECRET`)** — S — [H-3](AUDIT_REPORT.md#h-3-envexample-ships-predictable-secrets-and-production-defaults-jwt-falls-back-to-secret_key_base)
 - [ ] **Guard destructive seeds (reference vs demo data, no known passwords in production)**; verify what `db:prepare` does on an empty production DB — S–M — [H-2](AUDIT_REPORT.md#h-2-seeds-are-destructive-unguarded-and-create-known-password-accounts)
-- [ ] **Use `publicly_visible` scopes for Q&A targets** (draft events / blocked orgs → 404) and check the review controllers — S — [H-5](AUDIT_REPORT.md#h-5-questions-can-be-listed-and-created-for-draft-events-and-blocked-organizations-verified)
+- [ ] **Use `publicly_visible` scopes for Q&A targets** (draft events / blocked orgs → 404), also in the review controllers — S — [H-5](AUDIT_REPORT.md#h-5-questions-can-be-listed-and-created-for-draft-events-and-blocked-organizations-verified)
 - [ ] **Return 400 instead of 500 for malformed `limit`, `offset`, `search[]`, `locale[x]`, `user=str`** — S — [M-1](AUDIT_REPORT.md#m-1-malformed-query-parameters-cause-500s-verified)
 - [ ] **Docs: fix the 4 broken links in `docs/README.md` and the Ruby version in the setup guides** (quick wins that unblock newcomers) — S — [DOCS_REVIEW D-1, D-2](DOCS_REVIEW.md#3-accuracy-docs-vs-code)
 
