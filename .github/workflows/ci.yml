@@ -117,3 +117,40 @@ jobs:
         run: |
           bin/rails db:test:prepare
           bundle exec rspec
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: api/coverage
+          if-no-files-found: ignore
+          retention-days: 7
+
+      # swagger/ is git-ignored, so this step proves the specs still generate a valid document
+      # and publishes it as a downloadable artifact. It re-runs the rswag specs (~1 min).
+      - name: Generate Swagger/OpenAPI document
+        env:
+          RAILS_ENV: test
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432
+        run: bundle exec rake rswag:specs:swaggerize
+
+      - name: Upload Swagger document
+        uses: actions/upload-artifact@v7
+        with:
+          name: swagger
+          path: api/swagger/v1/swagger.yaml
+          retention-days: 7
+
+  docker_build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Build only (no push): catches Dockerfile / Gemfile.lock / .ruby-version drift.
+      - name: Build the API image
+        run: docker build --tag come2kids-api:ci api

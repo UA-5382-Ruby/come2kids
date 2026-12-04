@@ -14,6 +14,7 @@ x-api-env: &api-env
   RAILS_ENV: ${RAILS_ENV}
   RAILS_LOG_LEVEL: ${RAILS_LOG_LEVEL}
   SECRET_KEY_BASE: ${SECRET_KEY_BASE}
+  JWT_SECRET: ${JWT_SECRET:-}
   DB_HOST: db
   DB_PORT: "5432"
   POSTGRES_DB: ${POSTGRES_DB}
@@ -88,6 +89,12 @@ services:
     restart: unless-stopped
     environment:
       <<: *api-env
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost/up"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
     depends_on:
       db:
         condition: service_healthy

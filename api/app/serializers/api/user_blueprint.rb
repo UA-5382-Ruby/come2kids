@@ -8,7 +8,7 @@ module Api
            :city, :preferred_locale, :platform_role, :is_active
 
     field :avatar_url do |user|
-      user.avatar.attached? ? user.avatar.url : nil
+      user.avatar_url
     end
 
     field :email_confirmed_at do |user|

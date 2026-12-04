@@ -29,7 +29,7 @@ module Answers
         Success(answer)
       else
         Failure(Api::ApplicationError.new(
-                  code: Api::ErrorCodes::VALIDATION_ERROR,
+                  code: Api::ErrorCodes::VALIDATION_FAILED,
                   message: 'Validation failed.',
                   details: answer.errors.full_messages
                 ))
