@@ -14,10 +14,18 @@ module Api
           authorize [ :moderation, Organization ]
           status = queue_status(Organization::STATUSES, default: 'pending_approval',
                                                         aliases: { 'pending' => 'pending_approval' })
-          relation = filter_by_status(Organization.includes(:organization_translations, :owner), status)
-          records, pagination = paginate_collection(relation, sortable: SORTABLE, filterable: { city: :city })
-
-          render_collection(records, blueprint: Api::ModerationOrganizationBlueprint, pagination: pagination)
+          cache_key = Digest::SHA256.hexdigest(
+            [ status, params[:page], params[:per_page], params[:sort], params[:city] ].map(&:to_s).join('|')
+          )
+          payload = Caching::Store.fetch('moderation', 'organizations', cache_key, expires_in: 20.seconds) do
+            relation = filter_by_status(Organization.includes(:organization_translations, :owner), status)
+            records, pagination = paginate_collection(relation, sortable: SORTABLE, filterable: { city: :city })
+            {
+              data: Api::ModerationOrganizationBlueprint.render_as_hash(records),
+              pagination: pagination
+            }
+          end
+          render json: payload
         end
 
         def approve
@@ -54,6 +62,8 @@ module Api
         end
 
         def render_organization(result)
+          Caching::Invalidator.organization_changed!(@organization.slug)
+          Caching::Invalidator.moderation_queues_changed!
           render_result(result, blueprint: Api::ModerationOrganizationBlueprint)
         end
       end

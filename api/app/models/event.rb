@@ -23,6 +23,8 @@ class Event < ApplicationRecord
   validates :location_type, inclusion: { in: LOCATION_TYPES }, allow_nil: true
   validate :end_after_start
 
+  after_commit :bust_domain_caches
+
   scope :published, -> { where(status: 'published') }
   scope :draft, -> { where(status: 'draft') }
   scope :under_review, -> { where(status: 'under_review') }
@@ -62,5 +64,9 @@ class Event < ApplicationRecord
   def end_after_start
     return if start_at.blank? || end_at.blank?
     errors.add(:end_at, 'must be after start_at') if end_at <= start_at
+  end
+
+  def bust_domain_caches
+    Caching::Invalidator.event_changed!(id)
   end
 end

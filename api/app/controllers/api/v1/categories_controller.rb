@@ -7,8 +7,12 @@ module Api
 
       def index
         apply_requested_locale
-        categories = Category.order(:position, :id)
-        render json: { data: Api::CategoryBlueprint.render_as_hash(categories) }
+        locale = I18n.locale.to_s
+        payload = Caching::Store.fetch('categories', locale, expires_in: 10.minutes) do
+          categories = Category.order(:position, :id)
+          { data: Api::CategoryBlueprint.render_as_hash(categories) }
+        end
+        render json: payload
       end
 
       private

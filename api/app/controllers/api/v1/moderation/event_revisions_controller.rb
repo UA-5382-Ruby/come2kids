@@ -17,11 +17,19 @@ module Api
         def index
           authorize [ :moderation, EventRevision ]
           status = queue_status(EventRevision::STATUSES, default: 'under_review')
-          relation = EventRevision.includes(*PRELOAD)
-          records, pagination = paginate_collection(filter_by_status(relation, status),
-                                                    sortable: SORTABLE, filterable: FILTERABLE)
-
-          render_collection(records, blueprint: Api::ModerationEventRevisionBlueprint, pagination: pagination)
+          cache_key = Digest::SHA256.hexdigest(
+            [ status, params[:page], params[:per_page], params[:sort], params[:event_id] ].map(&:to_s).join('|')
+          )
+          payload = Caching::Store.fetch('moderation', 'event_revisions', cache_key, expires_in: 20.seconds) do
+            relation = EventRevision.includes(*PRELOAD)
+            records, pagination = paginate_collection(filter_by_status(relation, status),
+                                                      sortable: SORTABLE, filterable: FILTERABLE)
+            {
+              data: Api::ModerationEventRevisionBlueprint.render_as_hash(records),
+              pagination: pagination
+            }
+          end
+          render json: payload
         end
 
         def approve
@@ -39,6 +47,8 @@ module Api
           authorize [ :moderation, revision ], :decide?
           result = ::Moderation::DecideRevision.call(revision: revision, moderator: current_user, decision: decision,
                                                      reason: reason_param)
+          Caching::Invalidator.event_changed!(revision.event_id)
+          Caching::Invalidator.moderation_queues_changed!
           render_result(result, blueprint: Api::ModerationEventRevisionBlueprint)
         end
       end
