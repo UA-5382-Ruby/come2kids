@@ -1,4 +1,3 @@
-
 # frozen_string_literal: true
 
 class OrderCreationService
@@ -6,15 +5,18 @@ class OrderCreationService
   class TicketsSoldOutError < StandardError; end
   class IdempotencyConflictError < StandardError; end
   class InvalidQuantityError < StandardError; end
+  class InvoiceCreationError < StandardError; end
 
   RESERVATION_TTL = 15.minutes
 
-  def initialize(user:, event:, ticket_type_id:, quantity:, idempotency_key: nil)
+  def initialize(user:, event:, ticket_type_id:, quantity:, idempotency_key: nil,
+                 monobank_client: Payments::Monobank::ClientResolver.client)
     @user = user
     @event = event
     @ticket_type_id = ticket_type_id
     @quantity = quantity
     @idempotency_key = idempotency_key
+    @monobank_client = monobank_client
   end
 
   def call
@@ -27,12 +29,30 @@ class OrderCreationService
     existing_order = find_existing_order
     return existing_order if existing_order
 
-    # FR-MOD-5: sales also stop while the organization is blocked (or the event is cancelled/deleted).
     raise EventNotPublishedError, 'Ticket sales are closed for this event' unless @event.ticket_sales_open?
 
+    order = reserve_order!
+    return order if order.paid?
+
+    create_invoice_or_release!(order)
+    order.reload
+  end
+
+  private
+
+  def find_existing_order
+    return if @idempotency_key.blank?
+
+    order = Order.find_by(idempotency_key: @idempotency_key)
+    if order && order.user_id != @user.id
+      raise IdempotencyConflictError, 'Idempotency key is already in use'
+    end
+    order
+  end
+
+  def reserve_order!
     Order.transaction do
       if @idempotency_key.present?
-        # Serialize all requests for a globally unique key, including different ticket types.
         connection = Order.connection
         connection.execute("SELECT pg_advisory_xact_lock(hashtextextended(#{connection.quote(@idempotency_key)}, 0))")
         existing_order = find_existing_order
@@ -59,37 +79,24 @@ class OrderCreationService
         reserved_until: reserved_until
       )
 
-    order_item = order.order_items.create!(
+      order.order_items.create!(
         ticket_type: ticket_type,
         quantity: @quantity,
         unit_price: ticket_type.price
       )
 
       ticket_type.update!(sold_quantity: ticket_type.sold_quantity + @quantity)
-
-      issue_tickets(order_item) if order.paid?
-
+      Orders::IssueTickets.call(order: order) if order.paid?
       order
     end
   end
 
-  private
+  def create_invoice_or_release!(order)
+    result = Payments::CreateInvoice.call(order: order, client: @monobank_client)
+    return if result.success?
 
-  def find_existing_order
-    return if @idempotency_key.blank?
-
-    order = Order.find_by(idempotency_key: @idempotency_key)
-    if order && order.user_id != @user.id
-      raise IdempotencyConflictError, 'Idempotency key is already in use'
-    end
-    order
-  end
-  def issue_tickets(order_item)
-    @quantity.times do
-      order_item.tickets.create!(
-        user: @user,
-        event: @event
-      )
-    end
+    Payments::Log.warn(msg: 'order_invoice_failed_releasing', order_id: order.id)
+    Orders::ReleaseReservation.call(order: order, status: :failed)
+    raise InvoiceCreationError, 'Unable to create monobank invoice for this order'
   end
 end

@@ -45,8 +45,12 @@ Rails.application.configure do
   # Don't log any deprecations.
   config.active_support.report_deprecations = false
 
-  # Replace the default in-process memory cache store with a durable alternative.
-  config.cache_store = :solid_cache_store
+  # Dedicated Redis DB for Rails.cache (default /1). Sidekiq keeps REDIS_URL (/0).
+  config.cache_store = :redis_cache_store, {
+    url: ENV.fetch('REDIS_CACHE_URL', 'redis://localhost:6379/1'),
+    namespace: "come2kids-#{Rails.env}",
+    expires_in: 1.hour
+  }
 
   # Active Job via Sidekiq (Redis). Run a dedicated Sidekiq worker process.
   config.active_job.queue_adapter = :sidekiq

@@ -43,6 +43,7 @@ env:
   clear:
     # Background jobs run in a dedicated Sidekiq process (see compose.yaml / compose.override.yaml).
     REDIS_URL: redis://redis:6379/0
+    REDIS_CACHE_URL: redis://redis:6379/1
 
     # Set number of cores available to the application on each server (default: 1).
     # WEB_CONCURRENCY: 2

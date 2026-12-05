@@ -31,3 +31,9 @@ emails_process_outbox:
   class: "Emails::ProcessOutboxJob"
   queue: mailers
   description: "Every minute: enqueue missing purchase emails and deliver due outbox rows"
+
+payments_reconcile_pending:
+  cron: "*/2 * * * *"
+  class: "Payments::ReconcilePendingJob"
+  queue: default
+  description: "Every 2 minutes: poll monobank for pending invoices when webhooks are missed"
