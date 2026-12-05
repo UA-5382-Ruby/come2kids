@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_27_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -73,8 +73,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_100000) do
     t.index ["target_type", "target_id", "created_at"], name: "index_appeals_on_target"
     t.index ["target_type", "target_id"], name: "idx_appeals_one_open_per_target", unique: true, where: "((status)::text = 'open'::text)"
     t.check_constraint "char_length(message) >= 1 AND char_length(message) <= 2000", name: "chk_appeals_message_length"
-    t.check_constraint "status::text = ANY (ARRAY['open'::character varying::text, 'accepted'::character varying::text, 'rejected'::character varying::text])", name: "chk_appeals_status"
-    t.check_constraint "target_type::text = ANY (ARRAY['User'::character varying::text, 'Organization'::character varying::text])", name: "chk_appeals_target_type"
+    t.check_constraint "status::text = ANY (ARRAY['open'::character varying, 'accepted'::character varying, 'rejected'::character varying]::text[])", name: "chk_appeals_status"
+    t.check_constraint "target_type::text = ANY (ARRAY['User'::character varying, 'Organization'::character varying]::text[])", name: "chk_appeals_target_type"
   end
 
   create_table "categories", force: :cascade do |t|
@@ -115,7 +115,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_100000) do
     t.datetime "updated_at", null: false
     t.index ["dedup_key"], name: "index_email_outboxes_on_dedup_key", unique: true
     t.index ["status", "created_at"], name: "index_email_outboxes_on_status_and_created_at"
-    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'sent'::character varying::text, 'failed'::character varying::text])", name: "chk_email_outboxes_status"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'sent'::character varying, 'failed'::character varying]::text[])", name: "chk_email_outboxes_status"
   end
 
   create_table "event_media", force: :cascade do |t|
@@ -128,7 +128,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_100000) do
     t.index ["event_id"], name: "idx_event_media_one_banner", unique: true, where: "((kind)::text = 'banner'::text)"
     t.index ["event_id"], name: "index_event_media_on_event_id"
     t.check_constraint "\"position\" >= 0", name: "chk_event_media_position"
-    t.check_constraint "kind::text = ANY (ARRAY['banner'::character varying::text, 'gallery'::character varying::text])", name: "chk_event_media_kind"
+    t.check_constraint "kind::text = ANY (ARRAY['banner'::character varying, 'gallery'::character varying]::text[])", name: "chk_event_media_kind"
   end
 
   create_table "event_reminders", force: :cascade do |t|
@@ -166,7 +166,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_100000) do
     t.index ["event_id"], name: "index_event_revisions_on_event_id"
     t.index ["reviewed_by_id"], name: "index_event_revisions_on_reviewed_by_id"
     t.index ["submitted_by_id"], name: "index_event_revisions_on_submitted_by_id"
-    t.check_constraint "status::text = ANY (ARRAY['under_review'::character varying::text, 'approved'::character varying::text, 'rejected'::character varying::text, 'withdrawn'::character varying::text])", name: "chk_event_revisions_status"
+    t.check_constraint "status::text = ANY (ARRAY['under_review'::character varying, 'approved'::character varying, 'rejected'::character varying, 'withdrawn'::character varying]::text[])", name: "chk_event_revisions_status"
   end
 
   create_table "event_status_histories", force: :cascade do |t|
@@ -180,8 +180,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_100000) do
     t.index ["changed_by_id"], name: "index_event_status_histories_on_changed_by_id"
     t.index ["event_id", "changed_at"], name: "index_event_status_histories_on_event_id_and_changed_at"
     t.index ["event_id"], name: "index_event_status_histories_on_event_id"
-    t.check_constraint "from_status IS NULL OR (from_status::text = ANY (ARRAY['draft'::character varying::text, 'under_review'::character varying::text, 'published'::character varying::text, 'rejected'::character varying::text, 'cancelled'::character varying::text, 'cancelled_by_organizer'::character varying::text]))", name: "chk_event_status_histories_from_status"
-    t.check_constraint "to_status::text = ANY (ARRAY['draft'::character varying::text, 'under_review'::character varying::text, 'published'::character varying::text, 'rejected'::character varying::text, 'cancelled'::character varying::text, 'cancelled_by_organizer'::character varying::text])", name: "chk_event_status_histories_to_status"
+    t.check_constraint "from_status IS NULL OR (from_status::text = ANY (ARRAY['draft'::character varying, 'under_review'::character varying, 'published'::character varying, 'rejected'::character varying, 'cancelled'::character varying, 'cancelled_by_organizer'::character varying]::text[]))", name: "chk_event_status_histories_from_status"
+    t.check_constraint "to_status::text = ANY (ARRAY['draft'::character varying, 'under_review'::character varying, 'published'::character varying, 'rejected'::character varying, 'cancelled'::character varying, 'cancelled_by_organizer'::character varying]::text[])", name: "chk_event_status_histories_to_status"
   end
 
   create_table "event_translations", force: :cascade do |t|
@@ -230,7 +230,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_100000) do
     t.check_constraint "end_at > start_at", name: "chk_events_end_after_start"
     t.check_constraint "location_type IS NULL OR (location_type::text = ANY (ARRAY['offline'::character varying::text, 'online'::character varying::text]))", name: "chk_events_location_type"
     t.check_constraint "reviews_count >= 0", name: "chk_events_reviews_count"
-    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying::text, 'under_review'::character varying::text, 'published'::character varying::text, 'rejected'::character varying::text, 'cancelled'::character varying::text, 'cancelled_by_organizer'::character varying::text])", name: "chk_events_status"
+    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'under_review'::character varying, 'published'::character varying, 'rejected'::character varying, 'cancelled'::character varying, 'cancelled_by_organizer'::character varying]::text[])", name: "chk_events_status"
   end
 
   create_table "moderation_logs", force: :cascade do |t|
@@ -243,8 +243,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_100000) do
     t.index ["created_at"], name: "index_moderation_logs_on_created_at"
     t.index ["entity_type", "entity_id", "created_at"], name: "index_moderation_logs_on_entity"
     t.index ["moderator_id"], name: "index_moderation_logs_on_moderator_id"
-    t.check_constraint "decision::text = ANY (ARRAY['approved'::character varying::text, 'rejected'::character varying::text, 'blocked'::character varying::text, 'unblocked'::character varying::text, 'appeal_submitted'::character varying::text, 'appeal_accepted'::character varying::text, 'appeal_rejected'::character varying::text])", name: "chk_moderation_logs_decision"
-    t.check_constraint "entity_type::text = ANY (ARRAY['User'::character varying::text, 'Organization'::character varying::text, 'Event'::character varying::text, 'EventRevision'::character varying::text, 'Appeal'::character varying::text])", name: "chk_moderation_logs_entity_type"
+    t.check_constraint "decision::text = ANY (ARRAY['approved'::character varying, 'rejected'::character varying, 'blocked'::character varying, 'unblocked'::character varying, 'appeal_submitted'::character varying, 'appeal_accepted'::character varying, 'appeal_rejected'::character varying]::text[])", name: "chk_moderation_logs_decision"
+    t.check_constraint "entity_type::text = ANY (ARRAY['User'::character varying, 'Organization'::character varying, 'Event'::character varying, 'EventRevision'::character varying, 'Appeal'::character varying]::text[])", name: "chk_moderation_logs_entity_type"
   end
 
   create_table "order_items", force: :cascade do |t|
@@ -326,6 +326,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_100000) do
     t.check_constraint "status::text = ANY (ARRAY['pending_approval'::character varying::text, 'approved'::character varying::text, 'rejected'::character varying::text, 'blocked'::character varying::text])", name: "chk_organizations_status"
   end
 
+  create_table "payments", force: :cascade do |t|
+    t.bigint "order_id", null: false
+    t.string "provider", default: "monobank", null: false
+    t.string "invoice_id", null: false
+    t.string "page_url", null: false
+    t.integer "amount", null: false
+    t.string "currency", default: "980", null: false
+    t.string "status", default: "created", null: false
+    t.string "err_code"
+    t.string "failure_reason"
+    t.datetime "remote_modified_at"
+    t.jsonb "last_webhook_payload"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["invoice_id"], name: "index_payments_on_invoice_id", unique: true
+    t.index ["order_id"], name: "index_payments_on_order_id"
+    t.check_constraint "amount >= 0", name: "chk_payments_amount_non_negative"
+    t.check_constraint "status::text = ANY (ARRAY['created'::character varying, 'processing'::character varying, 'success'::character varying, 'failure'::character varying, 'expired'::character varying]::text[])", name: "chk_payments_status"
+  end
+
   create_table "questions", force: :cascade do |t|
     t.bigint "author_id", null: false
     t.string "target_type", null: false
@@ -337,7 +357,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_100000) do
     t.index ["author_id"], name: "index_questions_on_author_id"
     t.index ["target_type", "target_id", "created_at"], name: "index_questions_on_target"
     t.check_constraint "char_length(text) >= 1 AND char_length(text) <= 2000", name: "chk_questions_text_length"
-    t.check_constraint "target_type::text = ANY (ARRAY['Event'::character varying::text, 'Organization'::character varying::text, 'Platform'::character varying::text])", name: "chk_questions_target_type"
+    t.check_constraint "target_type::text = ANY (ARRAY['Event'::character varying, 'Organization'::character varying, 'Platform'::character varying]::text[])", name: "chk_questions_target_type"
   end
 
   create_table "roles", force: :cascade do |t|
@@ -358,7 +378,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_100000) do
     t.index ["target_type", "target_id"], name: "index_subscriptions_on_target_type_and_target_id"
     t.index ["user_id", "target_type", "target_id"], name: "index_subscriptions_on_user_id_and_target_type_and_target_id", unique: true
     t.index ["user_id"], name: "index_subscriptions_on_user_id"
-    t.check_constraint "target_type::text = ANY (ARRAY['Event'::character varying::text, 'Organization'::character varying::text])", name: "chk_subscriptions_target_type"
+    t.check_constraint "target_type::text = ANY (ARRAY['Event'::character varying, 'Organization'::character varying]::text[])", name: "chk_subscriptions_target_type"
   end
 
   create_table "ticket_types", force: :cascade do |t|
@@ -397,7 +417,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_100000) do
     t.index ["qr_token"], name: "index_tickets_on_qr_token", unique: true
     t.index ["status"], name: "index_tickets_on_status"
     t.index ["user_id"], name: "index_tickets_on_user_id"
-    t.check_constraint "status::text = ANY (ARRAY['valid'::character varying::text, 'used'::character varying::text, 'cancelled'::character varying::text])", name: "chk_tickets_status"
+    t.check_constraint "status::text = ANY (ARRAY['valid'::character varying, 'used'::character varying, 'cancelled'::character varying]::text[])", name: "chk_tickets_status"
   end
 
   create_table "users", force: :cascade do |t|
@@ -459,6 +479,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_100000) do
   add_foreign_key "organization_translations", "organizations", on_delete: :cascade
   add_foreign_key "organizations", "users", column: "approved_by_id", on_delete: :nullify
   add_foreign_key "organizations", "users", column: "blocked_by_id", on_delete: :nullify
+  add_foreign_key "payments", "orders"
   add_foreign_key "questions", "users", column: "author_id", on_delete: :cascade
   add_foreign_key "subscriptions", "users", on_delete: :cascade
   add_foreign_key "ticket_types", "events", on_delete: :cascade

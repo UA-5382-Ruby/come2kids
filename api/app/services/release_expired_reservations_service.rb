@@ -30,21 +30,12 @@ class ReleaseExpiredReservationsService
       order = Order.lock.find(order_id)
       return false unless expired_pending?(order)
 
-      release_items(order)
-      order.update!(status: :expired)
+      Orders::ReleaseReservation.call(order: order, status: :expired)
       true
     end
   end
 
   def expired_pending?(order)
     order.pending? && order.reserved_until.present? && order.reserved_until <= @now
-  end
-
-  def release_items(order)
-    order.order_items.order(:ticket_type_id).each do |item|
-      ticket_type = TicketType.lock.find(item.ticket_type_id)
-      new_sold = [ ticket_type.sold_quantity - item.quantity, 0 ].max
-      ticket_type.update!(sold_quantity: new_sold)
-    end
   end
 end

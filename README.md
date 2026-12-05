@@ -76,7 +76,13 @@ Verify:
 
 Required for Active Job. Install Redis locally or start the Compose stack (see below).
 
-#### 6. MongoDB (activity / failure logs)
+#### 6. monobank Acquiring (paid tickets, EPIC-8)
+
+Paid orders use monobank **test** acquiring with one shared internship token. Put `MONOBANK_TOKEN` and the redirect/webhook URLs in `api/.env` (see `docs/ENV_VARS.md`). Specs stub the API via `Payments::Monobank::FakeClient` / WebMock — never call the live API from CI.
+
+In the test environment any card that passes the Luhn check works; no money is charged. For local webhooks, tunnel the API (ngrok / cloudflared) and point `MONOBANK_WEBHOOK_URL` at `/api/v1/payments/monobank/webhook`.
+
+#### 7. MongoDB (activity / failure logs)
 
 Used for append-only `activity_logs` (job and email failures today; full activity logging later).
 Install MongoDB locally or use Docker Compose.

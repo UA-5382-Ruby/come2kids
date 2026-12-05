@@ -8,7 +8,7 @@ module Api
       def my
         authorize Order
         orders, pagination = paginate_collection(
-          Order.where(user: current_user).includes(tickets: :ticket_type),
+          Order.where(user: current_user).includes(:payments, tickets: :ticket_type),
           sortable: { created_at: :created_at, status: :status },
           filterable: { status: :status },
           default_sort: :created_at
@@ -18,7 +18,7 @@ module Api
       end
 
       def show
-        order = Order.includes(tickets: :ticket_type).find(params[:id])
+        order = Order.includes(:payments, tickets: :ticket_type).find(params[:id])
         authorize order
 
         render_resource order, blueprint: Api::OrderBlueprint
@@ -46,6 +46,8 @@ module Api
         render_error(code: 'IDEMPOTENCY_CONFLICT', message: e.message, status: :conflict)
       rescue OrderCreationService::TicketsSoldOutError => e
         render_error(code: 'EVENT_SOLD_OUT', message: e.message, status: :unprocessable_entity)
+      rescue OrderCreationService::InvoiceCreationError => e
+        render_error(code: 'PAYMENT_INVOICE_FAILED', message: e.message, status: :unprocessable_entity)
       rescue OrderCreationService::EventNotPublishedError, OrderCreationService::InvalidQuantityError => e
         render_error(code: 'UNPROCESSABLE_ENTITY', message: e.message, status: :unprocessable_entity)
       end
