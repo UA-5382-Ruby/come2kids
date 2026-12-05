@@ -5,7 +5,7 @@ require 'base64'
 
 module Payments
   module Monobank
-    # Verifies X-Sign ECDSA signatures using the cached merchant public key.
+    # Verifies X-Sign ECDSA signatures using the cached merchant public key (Redis via Rails.cache).
     class SignatureVerifier
       CACHE_KEY = 'payments/monobank/public_key_pem'
 
@@ -25,10 +25,17 @@ module Payments
       private
 
       def cached_pem
-        Rails.cache.read(CACHE_KEY) || refresh_pem!
+        pem = Rails.cache.read(CACHE_KEY)
+        if pem
+          Payments::Log.info(msg: 'monobank_pubkey_cache_hit')
+          pem
+        else
+          refresh_pem!
+        end
       end
 
       def refresh_pem!
+        Payments::Log.info(msg: 'monobank_pubkey_cache_refresh')
         pem = @client.public_key.fetch('key')
         Rails.cache.write(CACHE_KEY, pem, expires_in: 1.hour)
         pem
