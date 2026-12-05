@@ -1,0 +1,54 @@
+# frozen_string_literal: true
+
+require 'openssl'
+require 'base64'
+
+module Payments
+  module Monobank
+    # Verifies X-Sign ECDSA signatures using the cached merchant public key (Redis via Rails.cache).
+    class SignatureVerifier
+      CACHE_KEY = 'payments/monobank/public_key_pem'
+
+      def initialize(client: ClientResolver.client)
+        @client = client
+      end
+
+      def valid?(raw_body:, signature_base64:)
+        return false if signature_base64.blank?
+
+        verify_with(cached_pem, raw_body, signature_base64) ||
+          verify_with(refresh_pem!, raw_body, signature_base64)
+      rescue OpenSSL::PKey::PKeyError, ArgumentError
+        false
+      end
+
+      private
+
+      def cached_pem
+        pem = Rails.cache.read(CACHE_KEY)
+        if pem
+          Payments::Log.info(msg: 'monobank_pubkey_cache_hit')
+          pem
+        else
+          refresh_pem!
+        end
+      end
+
+      def refresh_pem!
+        Payments::Log.info(msg: 'monobank_pubkey_cache_refresh')
+        pem = @client.public_key.fetch('key')
+        Rails.cache.write(CACHE_KEY, pem, expires_in: 1.hour)
+        pem
+      end
+
+      def verify_with(pem, raw_body, signature_base64)
+        key = OpenSSL::PKey::EC.new(pem)
+        digest = OpenSSL::Digest.new('SHA256')
+        signature = Base64.decode64(signature_base64)
+        key.verify(digest, signature, raw_body)
+      rescue OpenSSL::PKey::PKeyError, ArgumentError
+        false
+      end
+    end
+  end
+end
