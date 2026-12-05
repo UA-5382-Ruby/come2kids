@@ -90,6 +90,35 @@ FRONTEND_ORIGINS=http://localhost:3000
 
 ---
 
+## monobank Acquiring (EPIC-8)
+
+Internship uses the **test environment** only, with one shared token for the whole team. Store the token in env / a secret store — never in git.
+
+| Variable | Default | Description |
+|---|---|---|
+| `MONOBANK_TOKEN` | _(required)_ | `X-Token` for [api.monobank.ua](https://api.monobank.ua/) |
+| `MONOBANK_API_BASE_URL` | `https://api.monobank.ua` | Acquiring API base URL |
+| `MONOBANK_REDIRECT_URL` | — | Where monobank sends the buyer after payment |
+| `MONOBANK_WEBHOOK_URL` | — | Public URL of `POST /api/v1/payments/monobank/webhook` |
+
+### Test cards and local webhooks
+
+In the test environment any card number, expiry and CVV are accepted if the card number passes the **Luhn** check; no money is charged. Apple Pay / Google Pay are not shown with a test token. See the [monobank testing guide](https://monobank.ua/api-docs/acquiring/dev/test/docs--testing).
+
+The webhook must be reachable from the internet. For local development expose the API with a tunnel, for example:
+
+```bash
+# ngrok
+ngrok http 3000
+
+# cloudflared
+cloudflared tunnel --url http://localhost:3000
+```
+
+Then set `MONOBANK_WEBHOOK_URL` to `https://<tunnel-host>/api/v1/payments/monobank/webhook`. Specs always stub monobank (FakeClient / WebMock); CI never calls the real API.
+
+---
+
 ## Security Best Practices
 
 * Never commit sensitive information (passwords, API keys, secret tokens) to the Git repository.
