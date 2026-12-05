@@ -27,16 +27,23 @@ module Payments
 
     def call
       if @remote_status == 'reversed'
-        Rails.logger.info({ msg: 'monobank_reversed_ignored', payment_id: @payment.id }.to_json)
+        Payments::Log.info(msg: 'status_ignored_reversed', payment_id: @payment.id, order_id: @payment.order_id)
         return Success(:ignored_reversed)
       end
 
       Order.transaction do
         payment = Payment.lock.find(@payment.id)
         order = Order.lock.find(payment.order_id)
+        from_status = order.status
 
         if stale?(payment)
-          return Success(:stale)
+          Payments::Log.info(
+            msg: 'status_stale',
+            payment_id: payment.id,
+            order_id: order.id,
+            remote_status: @remote_status
+          )
+          next Success(:stale)
         end
 
         case @remote_status
@@ -49,12 +56,21 @@ module Payments
         when 'expired'
           apply_expired!(payment, order)
         else
-          Rails.logger.info({ msg: 'monobank_unknown_status', status: @remote_status }.to_json)
-          return Success(:unknown)
+          Payments::Log.info(msg: 'status_unknown', payment_id: payment.id, remote_status: @remote_status)
+          next Success(:unknown)
         end
-      end
 
-      Success(:applied)
+        Payments::Log.info(
+          msg: 'status_applied',
+          payment_id: payment.id,
+          order_id: order.id,
+          invoice_id: payment.invoice_id,
+          remote_status: @remote_status,
+          from_status: from_status,
+          to_status: order.reload.status
+        )
+        Success(:applied)
+      end
     end
 
     private
