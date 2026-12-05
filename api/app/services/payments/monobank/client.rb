@@ -68,25 +68,36 @@ module Payments
             Faraday::TimeoutError,
             Faraday::ConnectionFailed,
             Faraday::RetriableResponse
-          ]
+          ],
+          retry_block: lambda { |env:, options:, retry_count:, exception:, will_retry_in:|
+            Payments::Log.warn(
+              msg: 'monobank_retry',
+              path: env.url.path,
+              status: env.status,
+              retry_count: retry_count,
+              error: exception&.class&.name,
+              will_retry_in: will_retry_in,
+              max: options.max
+            )
+          }
         }
       end
 
       def request(method, path, body: nil, params: nil)
+        Payments::Log.info(msg: 'monobank_request', method: method, path: path)
         response = @connection.run_request(method, path, body, request_headers) do |req|
           req.params.update(params) if params
         end
 
         unless response.success?
-          Rails.logger.warn(
-            { msg: 'monobank_api_error', path: path, status: response.status }.to_json
-          )
+          Payments::Log.warn(msg: 'monobank_api_error', method: method, path: path, status: response.status)
           raise ApiError, "monobank HTTP #{response.status}"
         end
 
+        Payments::Log.info(msg: 'monobank_response', method: method, path: path, status: response.status)
         response.body
       rescue Faraday::TimeoutError, Faraday::ConnectionFailed => e
-        Rails.logger.warn({ msg: 'monobank_network_error', path: path, error: e.class.name }.to_json)
+        Payments::Log.warn(msg: 'monobank_network_error', method: method, path: path, error: e.class.name)
         raise NetworkError, e.message
       end
 
