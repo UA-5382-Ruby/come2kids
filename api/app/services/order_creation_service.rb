@@ -95,6 +95,7 @@ class OrderCreationService
     result = Payments::CreateInvoice.call(order: order, client: @monobank_client)
     return if result.success?
 
+    Payments::Log.warn(msg: 'order_invoice_failed_releasing', order_id: order.id)
     Orders::ReleaseReservation.call(order: order, status: :failed)
     raise InvoiceCreationError, 'Unable to create monobank invoice for this order'
   end
