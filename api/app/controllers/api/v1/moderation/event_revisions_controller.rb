@@ -39,6 +39,12 @@ module Api
           authorize [ :moderation, revision ], :decide?
           result = ::Moderation::DecideRevision.call(revision: revision, moderator: current_user, decision: decision,
                                                      reason: reason_param)
+          if result.success?
+            App::Log.info(component: 'moderation', msg: 'revision_decision', revision_id: revision.id,
+                          event_id: revision.event_id, decision: decision)
+          else
+            App::Log.warn(component: 'moderation', msg: 'revision_decision_failed', revision_id: revision.id)
+          end
           render_result(result, blueprint: Api::ModerationEventRevisionBlueprint)
         end
       end

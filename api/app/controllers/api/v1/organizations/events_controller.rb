@@ -31,8 +31,12 @@ module Api
           )
 
           if result.success?
-            render_resource(result.value!, blueprint: Api::EventBlueprint, status: :created, view: :managed)
+            event = result.value!
+            log_activity(action: 'event.create', result: 'success', entity: event)
+            App::Log.info(component: 'events', msg: 'event_created', event_id: event.id, organization_id: organization.id)
+            render_resource(event, blueprint: Api::EventBlueprint, status: :created, view: :managed)
           else
+            App::Log.warn(component: 'events', msg: 'event_create_failed', organization_id: organization.id)
             render_record_errors(result.failure)
           end
         end
@@ -42,15 +46,23 @@ module Api
           if event.published?
             authorize event, :revise?
             result = ::Events::Revisions::Upsert.call(event: event, actor: current_user, attributes: event_params)
-            return render_record_errors(result.failure) if result.failure?
+            if result.failure?
+              App::Log.warn(component: 'events', msg: 'event_revision_failed', event_id: event.id)
+              return render_record_errors(result.failure)
+            end
 
+            log_activity(action: 'event.update', result: 'success', entity: event, metadata: { via: 'revision' })
+            App::Log.info(component: 'events', msg: 'event_revision_upserted', event_id: event.id)
             render_resource(result.value!, blueprint: Api::EventRevisionBlueprint)
           else
             authorize event, :update?
             result = ::Events::UpdateDraft.call(event: event, attributes: event_params)
             if result.success?
+              log_activity(action: 'event.update', result: 'success', entity: event)
+              App::Log.info(component: 'events', msg: 'event_updated', event_id: event.id, status: event.status)
               render_resource(result.value!, blueprint: Api::EventBlueprint, view: :managed)
             else
+              App::Log.warn(component: 'events', msg: 'event_update_failed', event_id: event.id)
               render_record_errors(result.failure)
             end
           end
@@ -62,8 +74,12 @@ module Api
 
           result = ::Events::Submit.call(event: event, actor: current_user)
           if result.success?
+            log_activity(action: 'event.status_transition', result: 'success', entity: event,
+                         metadata: { to: 'under_review' })
+            App::Log.info(component: 'events', msg: 'event_submitted', event_id: event.id)
             render_resource(result.value!, blueprint: Api::EventBlueprint, view: :managed)
           else
+            App::Log.warn(component: 'events', msg: 'event_submit_failed', event_id: event.id)
             render_record_errors(result.failure)
           end
         end
@@ -74,8 +90,13 @@ module Api
 
           authorize event, :destroy?
           result = ::Events::DeleteOrCancel.call(event: event, actor: current_user)
-          return head :no_content if result.success?
+          if result.success?
+            log_activity(action: 'event.delete', result: 'success', entity: event)
+            App::Log.info(component: 'events', msg: 'event_deleted_or_cancelled', event_id: event.id)
+            return head :no_content
+          end
 
+          App::Log.warn(component: 'events', msg: 'event_delete_failed', event_id: event.id)
           render_record_errors(result.failure)
         end
 

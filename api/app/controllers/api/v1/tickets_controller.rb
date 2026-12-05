@@ -32,8 +32,13 @@ module Api
 
         format = params[:format].presence || 'png'
         result = Tickets::RenderQr.call(ticket, format: format)
-        raise Api::ApplicationError.new(code: Api::ErrorCodes::BAD_REQUEST, message: 'Unsupported QR format.') if result.failure?
+        if result.failure?
+          App::Log.warn(component: 'tickets', msg: 'qr_render_failed', ticket_id: ticket.id)
+          raise Api::ApplicationError.new(code: Api::ErrorCodes::BAD_REQUEST, message: 'Unsupported QR format.')
+        end
 
+        log_activity(action: 'ticket.download', result: 'success', entity: ticket, metadata: { format: format })
+        App::Log.info(component: 'tickets', msg: 'qr_downloaded', ticket_id: ticket.id, format: format)
         response.set_header('Cache-Control', 'private, no-store')
         send_data result.value!, type: CONTENT_TYPES.fetch(format), disposition: 'inline',
                   filename: "ticket-#{ticket.code}.#{format}"
@@ -44,27 +49,16 @@ module Api
         authorize ticket, :pdf?
 
         result = Tickets::RenderPdf.call(ticket)
-        raise result.failure if result.failure?
+        if result.failure?
+          App::Log.warn(component: 'tickets', msg: 'pdf_render_failed', ticket_id: ticket.id)
+          raise result.failure
+        end
 
-        log_download(ticket)
+        log_activity(action: 'ticket.download', result: 'success', entity: ticket, metadata: { format: 'pdf' })
+        App::Log.info(component: 'tickets', msg: 'pdf_downloaded', ticket_id: ticket.id)
         response.set_header('Cache-Control', 'private, no-store')
         send_data result.value!, type: 'application/pdf', disposition: 'attachment',
                   filename: "ticket-#{ticket.code}.pdf"
-      end
-
-      private
-
-      def log_download(ticket)
-        ActivityLogJob.perform_later(
-          'timestamp' => Time.current.utc, 'user_id' => current_user.id, 'role' => ticket_role,
-          'action' => 'ticket.download', 'entity_type' => 'Ticket', 'entity_id' => ticket.id.to_s,
-          'result' => 'success', 'ip' => Current.ip, 'user_agent' => Current.user_agent,
-          'request_id' => Current.request_id, 'metadata' => {}
-        )
-      end
-
-      def ticket_role
-        current_user.moderator? ? 'moderator' : 'user'
       end
     end
   end

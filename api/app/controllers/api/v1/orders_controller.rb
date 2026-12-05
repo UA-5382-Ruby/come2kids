@@ -41,12 +41,17 @@ module Api
         )
 
         order = service.call
+        log_activity(action: 'order.create', result: 'success', entity: order, metadata: { event_id: event.id })
+        App::Log.info(component: 'orders', msg: 'order_created', order_id: order.id, event_id: event.id, status: order.status)
         render_resource order, blueprint: Api::OrderBlueprint, status: :created
       rescue OrderCreationService::IdempotencyConflictError => e
+        App::Log.warn(component: 'orders', msg: 'order_create_failed', reason: 'idempotency_conflict')
         render_error(code: 'IDEMPOTENCY_CONFLICT', message: e.message, status: :conflict)
       rescue OrderCreationService::TicketsSoldOutError => e
+        App::Log.warn(component: 'orders', msg: 'order_create_failed', reason: 'sold_out', event_id: params[:event_id])
         render_error(code: 'EVENT_SOLD_OUT', message: e.message, status: :unprocessable_entity)
       rescue OrderCreationService::EventNotPublishedError, OrderCreationService::InvalidQuantityError => e
+        App::Log.warn(component: 'orders', msg: 'order_create_failed', reason: e.class.name.demodulize)
         render_error(code: 'UNPROCESSABLE_ENTITY', message: e.message, status: :unprocessable_entity)
       end
     end

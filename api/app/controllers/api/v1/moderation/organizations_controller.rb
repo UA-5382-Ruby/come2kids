@@ -30,14 +30,18 @@ module Api
 
         def block
           authorize [ :moderation, @organization ], :block?
-          render_organization(::Moderation::BlockOrganization.call(organization: @organization,
-                                                                   moderator: current_user, reason: reason_param))
+          result = ::Moderation::BlockOrganization.call(organization: @organization,
+                                                        moderator: current_user, reason: reason_param)
+          log_moderation_org(result, 'block')
+          render_organization(result)
         end
 
         def unblock
           authorize [ :moderation, @organization ], :block?
-          render_organization(::Moderation::UnblockOrganization.call(organization: @organization,
-                                                                     moderator: current_user, reason: reason_param))
+          result = ::Moderation::UnblockOrganization.call(organization: @organization,
+                                                          moderator: current_user, reason: reason_param)
+          log_moderation_org(result, 'unblock')
+          render_organization(result)
         end
 
         private
@@ -48,9 +52,21 @@ module Api
 
         def decide(decision)
           authorize [ :moderation, @organization ], :decide?
-          render_organization(::Moderation::DecideOrganization.call(organization: @organization,
-                                                                    moderator: current_user,
-                                                                    decision: decision, reason: reason_param))
+          result = ::Moderation::DecideOrganization.call(organization: @organization,
+                                                         moderator: current_user,
+                                                         decision: decision, reason: reason_param)
+          log_moderation_org(result, decision)
+          render_organization(result)
+        end
+
+        def log_moderation_org(result, decision)
+          if result.success?
+            App::Log.info(component: 'moderation', msg: 'organization_decision',
+                          organization_id: @organization.id, decision: decision)
+          else
+            App::Log.warn(component: 'moderation', msg: 'organization_decision_failed',
+                          organization_id: @organization.id, decision: decision)
+          end
         end
 
         def render_organization(result)

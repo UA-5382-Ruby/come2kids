@@ -40,16 +40,22 @@ module Api
 
           case result
           when Dry::Monads::Success
+            manager = result.value!
+            log_activity(action: 'organization.manager_add', result: 'success', entity: @organization,
+                         metadata: { manager_id: manager.id })
+            App::Log.info(component: 'organizations', msg: 'manager_added', organization_id: @organization.id,
+                          manager_id: manager.id)
             render json: {
               message: I18n.t('organizations.manager_added'),
               manager: {
-                id: result.value!.id,
-                email: result.value!.email,
-                first_name: result.value!.first_name,
-                last_name: result.value!.last_name
+                id: manager.id,
+                email: manager.email,
+                first_name: manager.first_name,
+                last_name: manager.last_name
               }
             }, status: :created
           when Dry::Monads::Failure
+            App::Log.warn(component: 'organizations', msg: 'manager_add_failed', organization_id: @organization.id)
             handle_failure(result.failure)
           end
         end
@@ -65,8 +71,13 @@ module Api
 
           case result
           when Dry::Monads::Success
+            log_activity(action: 'organization.manager_remove', result: 'success', entity: @organization,
+                         metadata: { manager_id: params[:user_id] })
+            App::Log.info(component: 'organizations', msg: 'manager_removed', organization_id: @organization.id,
+                          manager_id: params[:user_id])
             render json: { message: I18n.t('organizations.manager_removed') }
           when Dry::Monads::Failure
+            App::Log.warn(component: 'organizations', msg: 'manager_remove_failed', organization_id: @organization.id)
             handle_failure(result.failure)
           end
         end
