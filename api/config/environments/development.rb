@@ -25,9 +25,9 @@ Rails.application.configure do
     config.action_controller.perform_caching = false
   end
 
-  # Shared Redis with Sidekiq (REDIS_URL). Public keys and other cache entries land here.
+  # Dedicated Redis DB for Rails.cache (default /1). Sidekiq keeps REDIS_URL (/0).
   config.cache_store = :redis_cache_store, {
-    url: ENV.fetch('REDIS_URL', 'redis://localhost:6379/0'),
+    url: ENV.fetch('REDIS_CACHE_URL', 'redis://localhost:6379/1'),
     namespace: "come2kids-#{Rails.env}",
     expires_in: 1.hour
   }
