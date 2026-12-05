@@ -59,7 +59,7 @@ Key variables (see the templates for the full list):
 | Variable | Purpose | Example |
 |----------|---------|---------|
 | `DB_HOST` / `DB_USERNAME` / `DB_PASSWORD` | PostgreSQL connection | `127.0.0.1` / `postgres` |
-| `REDIS_URL` | Sidekiq / Redis connection | `redis://localhost:6379/0` |
+| `REDIS_URL` | Sidekiq **and** `Rails.cache` (`redis_cache_store` in development/production) | `redis://localhost:6379/0` |
 | `MONGODB_URI` | Activity / failure logs (Mongoid) | `mongodb://localhost:27017/come2kids_development` |
 | `MAIL_HOST` / `MAIL_PORT` | Dev SMTP → Mailpit | `localhost` / `1025` |
 | `MAIL_FROM` | Default From: address | `noreply@come2kids.local` |
