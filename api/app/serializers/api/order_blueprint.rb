@@ -17,6 +17,14 @@ module Api
       order.created_at&.utc&.iso8601(3)
     end
 
+    field :pageUrl do |order|
+      order.payments.order(created_at: :desc).limit(1).pick(:page_url)
+    end
+
+    field :paymentStatus do |order|
+      order.payments.order(created_at: :desc).limit(1).pick(:status)
+    end
+
     association :tickets, blueprint: Api::TicketBlueprint
   end
 end
