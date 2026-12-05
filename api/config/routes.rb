@@ -144,6 +144,11 @@ Rails.application.routes.draw do
 
       resources :orders, only: [ :show ] do
         get :my, on: :collection
+        resources :payments, only: [ :create ], module: :orders
+      end
+
+      namespace :payments do
+        post 'monobank/webhook', to: 'monobank_webhooks#create'
       end
 
       resources :tickets, only: [ :show ] do
