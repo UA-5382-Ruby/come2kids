@@ -39,12 +39,13 @@ RSpec.describe 'POST /api/v1/payments/monobank/webhook', type: :request do
   end
 
   it 'rejects an unsigned payload' do
-    expect(Payments::Log).to receive(:warn).with(hash_including(msg: 'webhook_invalid_signature'))
+    allow(Payments::Log).to receive(:warn)
 
     post '/api/v1/payments/monobank/webhook',
          params: raw_body,
          headers: { 'CONTENT_TYPE' => 'application/json' }
 
     expect(response).to have_http_status(:unauthorized)
+    expect(Payments::Log).to have_received(:warn).with(hash_including(msg: 'webhook_invalid_signature'))
   end
 end
