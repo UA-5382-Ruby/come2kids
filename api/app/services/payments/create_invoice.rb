@@ -18,7 +18,10 @@ module Payments
     end
 
     def call
-      return Failure(ReservationInvalid.new('Order is not awaiting payment')) unless retryable?
+      unless retryable?
+        Payments::Log.warn(msg: 'invoice_skipped_invalid_reservation', order_id: @order.id, status: @order.status)
+        return Failure(ReservationInvalid.new('Order is not awaiting payment'))
+      end
 
       response = @client.create_invoice(
         amount: amount_minor,
@@ -41,8 +44,16 @@ module Payments
         status: 'created'
       )
 
+      Payments::Log.info(
+        msg: 'invoice_created',
+        order_id: @order.id,
+        payment_id: payment.id,
+        invoice_id: payment.invoice_id,
+        amount: payment.amount
+      )
       Success(payment)
     rescue Monobank::Client::Error => e
+      Payments::Log.warn(msg: 'invoice_create_failed', order_id: @order.id, error: e.class.name)
       Failure(e)
     end
 
