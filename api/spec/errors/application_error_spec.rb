@@ -20,11 +20,11 @@ RSpec.describe Api::ApplicationError do
       code: Api::ErrorCodes::CONFLICT,
       message: "The event cannot be changed.",
       details: [ { field: "status", message: "is already published" } ],
-      status: :unprocessable_entity
+      status: :unprocessable_content
     )
 
     expect(error.message).to eq("The event cannot be changed.")
     expect(error.details).to eq([ { field: "status", message: "is already published" } ])
-    expect(error.status).to eq(:unprocessable_entity)
+    expect(error.status).to eq(:unprocessable_content)
   end
 end

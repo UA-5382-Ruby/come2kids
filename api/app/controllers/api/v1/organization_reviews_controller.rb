@@ -28,14 +28,19 @@ module Api
           text: review_params[:text]
         ).call
 
+        log_activity(action: 'review.create', result: 'success', entity: review)
+        App::Log.info(component: 'reviews', msg: 'organization_review_created', review_id: review.id,
+                      organization_id: organization.id)
         render_resource review, blueprint: Api::OrganizationReviewBlueprint, status: :created
       rescue OrganizationReviews::CreateService::AlreadyReviewedError
+        App::Log.warn(component: 'reviews', msg: 'organization_review_failed', reason: 'already_exists')
         render_error(
           code: 'REVIEW_ALREADY_EXISTS',
           message: I18n.t('api_errors.review_already_exists'),
           status: :conflict
         )
       rescue OrganizationReviews::CreateService::AttendanceRequiredError
+        App::Log.warn(component: 'reviews', msg: 'organization_review_failed', reason: 'attendance_required')
         render_error(
           code: 'ATTENDANCE_REQUIRED',
           message: I18n.t('api_errors.attendance_required'),
@@ -48,6 +53,8 @@ module Api
         authorize review
 
         review.update!(review_params)
+        log_activity(action: 'review.update', result: 'success', entity: review)
+        App::Log.info(component: 'reviews', msg: 'organization_review_updated', review_id: review.id)
         render_resource review, blueprint: Api::OrganizationReviewBlueprint
       end
 
@@ -55,6 +62,8 @@ module Api
         review = OrganizationReview.find(params[:id])
         authorize review
 
+        log_activity(action: 'review.delete', result: 'success', entity: review)
+        App::Log.info(component: 'reviews', msg: 'organization_review_deleted', review_id: review.id)
         review.destroy!
         head :no_content
       end

@@ -19,11 +19,15 @@ module Api
 
         case result
         when Dry::Monads::Success
+          org = result.value!
+          log_activity(action: 'organization.create', result: 'success', entity: org)
+          App::Log.info(component: 'organizations', msg: 'organization_created', organization_id: org.id)
           render json: {
             message: I18n.t('organizations.requested'),
-            organization: result.value!.as_json(only: %i[id slug status contact_email])
+            organization: org.as_json(only: %i[id slug status contact_email])
           }, status: :created
         when Dry::Monads::Failure
+          App::Log.warn(component: 'organizations', msg: 'organization_create_failed')
           handle_failure(result.failure)
         end
       end
@@ -45,13 +49,17 @@ module Api
 
         case result
         when Dry::Monads::Success
+          org = result.value!
+          log_activity(action: 'organization.update', result: 'success', entity: org)
+          App::Log.info(component: 'organizations', msg: 'organization_updated', organization_id: org.id)
           render json: {
             message: I18n.t('organizations.updated'),
-            organization: result.value!.as_json(
+            organization: org.as_json(
               only: %i[id slug status contact_email phone website address city]
             )
           }, status: :ok
         when Dry::Monads::Failure
+          App::Log.warn(component: 'organizations', msg: 'organization_update_failed', organization_id: @organization.id)
           handle_failure(result.failure)
         end
       end

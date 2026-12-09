@@ -7,7 +7,7 @@ module Api
         skip_after_action :verify_authorized
         def create
           user = Accounts::Register.call(registration_params)
-
+          log_activity(action: 'user.register', result: 'success', user: user, entity: user)
           render json: {
             message: I18n.t('auth.registered'),
             user: UserSerializer.new(user)

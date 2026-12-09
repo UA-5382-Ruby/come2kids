@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_27_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_085347) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -326,6 +326,43 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_100000) do
     t.check_constraint "status::text = ANY (ARRAY['pending_approval'::character varying::text, 'approved'::character varying::text, 'rejected'::character varying::text, 'blocked'::character varying::text])", name: "chk_organizations_status"
   end
 
+  create_table "ownership_transfers", force: :cascade do |t|
+    t.bigint "organization_id", null: false
+    t.bigint "from_user_id", null: false
+    t.bigint "to_user_id", null: false
+    t.string "status", limit: 20, default: "pending", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "responded_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["from_user_id"], name: "index_ownership_transfers_on_from_user_id"
+    t.index ["organization_id"], name: "idx_ownership_transfers_one_pending_per_org", unique: true, where: "((status)::text = 'pending'::text)"
+    t.index ["organization_id"], name: "index_ownership_transfers_on_organization_id"
+    t.index ["to_user_id", "status"], name: "index_ownership_transfers_on_to_user_id_and_status"
+    t.index ["to_user_id"], name: "index_ownership_transfers_on_to_user_id"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'accepted'::character varying::text, 'declined'::character varying::text, 'cancelled'::character varying::text, 'expired'::character varying::text])", name: "chk_ownership_transfers_status"
+  end
+
+  create_table "payments", force: :cascade do |t|
+    t.bigint "order_id", null: false
+    t.string "provider", default: "monobank", null: false
+    t.string "invoice_id", null: false
+    t.string "page_url", null: false
+    t.integer "amount", null: false
+    t.string "currency", default: "980", null: false
+    t.string "status", default: "created", null: false
+    t.string "err_code"
+    t.string "failure_reason"
+    t.datetime "remote_modified_at"
+    t.jsonb "last_webhook_payload"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["invoice_id"], name: "index_payments_on_invoice_id", unique: true
+    t.index ["order_id"], name: "index_payments_on_order_id"
+    t.check_constraint "amount >= 0", name: "chk_payments_amount_non_negative"
+    t.check_constraint "status::text = ANY (ARRAY['created'::character varying::text, 'processing'::character varying::text, 'success'::character varying::text, 'failure'::character varying::text, 'expired'::character varying::text])", name: "chk_payments_status"
+  end
+
   create_table "questions", force: :cascade do |t|
     t.bigint "author_id", null: false
     t.string "target_type", null: false
@@ -459,6 +496,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_100000) do
   add_foreign_key "organization_translations", "organizations", on_delete: :cascade
   add_foreign_key "organizations", "users", column: "approved_by_id", on_delete: :nullify
   add_foreign_key "organizations", "users", column: "blocked_by_id", on_delete: :nullify
+  add_foreign_key "ownership_transfers", "organizations"
+  add_foreign_key "ownership_transfers", "users", column: "from_user_id"
+  add_foreign_key "ownership_transfers", "users", column: "to_user_id"
+  add_foreign_key "payments", "orders"
   add_foreign_key "questions", "users", column: "author_id", on_delete: :cascade
   add_foreign_key "subscriptions", "users", on_delete: :cascade
   add_foreign_key "ticket_types", "events", on_delete: :cascade

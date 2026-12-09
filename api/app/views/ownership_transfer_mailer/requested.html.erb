@@ -1,0 +1,5 @@
+<h1><%= I18n.t('ownership_transfers.mail.requested.heading') %></h1>
+<p><%= I18n.t('ownership_transfers.mail.requested.body', from: @from_name, organization: @organization_name) %></p>
+<p><%= I18n.t('ownership_transfers.mail.requested.expires', expires_at: @expires) %></p>
+<p><%= I18n.t('ownership_transfers.mail.requested.action_hint') %></p>
+<p><%= I18n.t('ownership_transfers.mail.footer') %></p>

@@ -41,7 +41,7 @@ RSpec.describe 'Api::V1::Tickets PDF', type: :request do
       hash_including(
         'action' => 'ticket.download',
         'entity_type' => 'Ticket',
-        'entity_id' => ticket.id.to_s,
+        'entity_id' => ticket.id,
         'result' => 'success',
         'user_id' => user.id
       )

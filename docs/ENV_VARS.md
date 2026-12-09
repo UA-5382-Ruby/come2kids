@@ -59,7 +59,8 @@ Key variables (see the templates for the full list):
 | Variable | Purpose | Example |
 |----------|---------|---------|
 | `DB_HOST` / `DB_USERNAME` / `DB_PASSWORD` | PostgreSQL connection | `127.0.0.1` / `postgres` |
-| `REDIS_URL` | Sidekiq / Redis connection | `redis://localhost:6379/0` |
+| `REDIS_URL` | Sidekiq / job queues (Redis DB `/0`) | `redis://localhost:6379/0` |
+| `REDIS_CACHE_URL` | `Rails.cache` (`redis_cache_store` in development/production, DB `/1`) | `redis://localhost:6379/1` |
 | `MONGODB_URI` | Activity / failure logs (Mongoid) | `mongodb://localhost:27017/come2kids_development` |
 | `MAIL_HOST` / `MAIL_PORT` | Dev SMTP → Mailpit | `localhost` / `1025` |
 | `MAIL_FROM` | Default From: address | `noreply@come2kids.local` |
@@ -72,6 +73,7 @@ Key variables (see the templates for the full list):
 DATABASE_URL=postgresql://postgres:YOUR_PASSWORD_HERE@localhost:5432/come2kids_dev
 RAILS_ENV=development
 REDIS_URL=redis://localhost:6379/0
+REDIS_CACHE_URL=redis://localhost:6379/1
 MONGODB_URI=mongodb://localhost:27017/come2kids_development
 FRONTEND_ORIGINS=http://localhost:3000
 ```
@@ -87,6 +89,36 @@ FRONTEND_ORIGINS=http://localhost:3000
 | `JWT_SECRET` | `secret_key_base` | Secret used to sign access tokens (HS256). Set a long random value in production. |
 | `JWT_ISSUER` | `come2kids` | Value of the `iss` claim written to and required on access tokens. |
 | `JWT_ACCESS_TTL` | `900` | Access token lifetime in seconds (15 minutes). |
+
+---
+
+## monobank Acquiring (EPIC-8)
+
+Internship uses the **test environment** only, with one shared token for the whole team. Store the token in env / a secret store — never in git.
+
+| Variable | Default | Description |
+|---|---|---|
+| `MONOBANK_TOKEN` | _(required)_ | `X-Token` for [api.monobank.ua](https://api.monobank.ua/) |
+| `MONOBANK_API_BASE_URL` | `https://api.monobank.ua` | Acquiring API base URL |
+| `MONOBANK_REDIRECT_URL` | — | Where monobank sends the buyer after payment |
+| `MONOBANK_WEBHOOK_URL` | — | Public URL of `POST /api/v1/payments/monobank/webhook` |
+| `MONOBANK_PUBLIC_KEY` | _(optional)_ | Raw PEM for webhook `X-Sign` verification; when unset, the key is loaded from `/api/merchant/pubkey` and cached |
+
+### Test cards and local webhooks
+
+In the test environment any card number, expiry and CVV are accepted if the card number passes the **Luhn** check; no money is charged. Apple Pay / Google Pay are not shown with a test token. See the [monobank testing guide](https://monobank.ua/api-docs/acquiring/dev/test/docs--testing).
+
+The webhook must be reachable from the internet. For local development expose the API with a tunnel, for example:
+
+```bash
+# ngrok
+ngrok http 3000
+
+# cloudflared
+cloudflared tunnel --url http://localhost:3000
+```
+
+Then set `MONOBANK_WEBHOOK_URL` to `https://<tunnel-host>/api/v1/payments/monobank/webhook`. Specs always stub monobank (FakeClient / WebMock); CI never calls the real API.
 
 ---
 

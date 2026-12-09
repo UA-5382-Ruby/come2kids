@@ -1,12 +1,14 @@
 # frozen_string_literal: true
 
 class ApplicationController < ActionController::API
+  include ActiveStorage::SetCurrent
   include LocaleHandling
   include ErrorHandling
   include Api::QueryParameters
   include Api::ResponseFormat
   include Authenticatable
   include Authorizable
+  include ActivityLoggable
 
   before_action :set_request_context
 

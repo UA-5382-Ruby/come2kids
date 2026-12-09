@@ -10,7 +10,10 @@ module Emails
       Subscriptions::Notifier::ORGANIZATION_UPDATED => ->(row) { SubscriptionMailer.organization_updated(row) },
       Subscriptions::Notifier::EVENT_CHANGED => ->(row) { SubscriptionMailer.event_changed(row) },
       Subscriptions::Notifier::EVENT_CANCELLED => ->(row) { SubscriptionMailer.event_cancelled(row) },
-      Subscriptions::Notifier::EVENT_REMINDER => ->(row) { SubscriptionMailer.event_reminder(row) }
+      Subscriptions::Notifier::EVENT_REMINDER => ->(row) { SubscriptionMailer.event_reminder(row) },
+      OwnershipTransfers::Notifier::REQUESTED => ->(row) { OwnershipTransferMailer.requested(row) },
+      OwnershipTransfers::Notifier::ACCEPTED => ->(row) { OwnershipTransferMailer.accepted(row) },
+      OwnershipTransfers::Notifier::DECLINED => ->(row) { OwnershipTransferMailer.declined(row) }
     }.freeze
 
     def perform

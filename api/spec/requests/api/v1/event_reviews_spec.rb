@@ -72,7 +72,7 @@ RSpec.describe 'Api::V1::EventReviews', type: :request do
            params: { rating: 5 },
            headers: headers
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body['code']).to eq('EVENT_NOT_ENDED')
     end
 
@@ -95,7 +95,7 @@ RSpec.describe 'Api::V1::EventReviews', type: :request do
            params: { rating: 6 },
            headers: headers
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body['code']).to eq('VALIDATION_ERROR')
     end
 
@@ -140,7 +140,7 @@ RSpec.describe 'Api::V1::EventReviews', type: :request do
           params: { rating: 0 },
           headers: headers
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body['code']).to eq('VALIDATION_ERROR')
     end
 

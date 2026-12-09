@@ -7,7 +7,7 @@ module Api
         skip_after_action :verify_authorized
         def confirm
           user = Accounts::ConfirmEmail.call(params.require(:token).to_s)
-
+          log_activity(action: 'user.email_confirm', result: 'success', user: user, entity: user)
           render json: {
             message: I18n.t('auth.email_confirmed'),
             user: UserSerializer.new(user)

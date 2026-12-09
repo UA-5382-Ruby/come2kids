@@ -14,24 +14,50 @@ module Api
 
       def index
         apply_requested_locale
-        records, pagination = paginate_collection(
-          Events::CatalogQuery.call(params, locale: requested_locale),
-          sortable: SORTABLE,
-          filterable: FILTERABLE,
-          default_sort: 'date'
-        )
-        render_collection(records, blueprint: Api::EventBlueprint, pagination: pagination)
+        cache_key = index_cache_key
+        payload = Caching::Store.fetch('events', 'index', cache_key, expires_in: 45.seconds) do
+          records, pagination = paginate_collection(
+            Events::CatalogQuery.call(params, locale: requested_locale),
+            sortable: SORTABLE,
+            filterable: FILTERABLE,
+            default_sort: 'date'
+          )
+          {
+            data: Api::EventBlueprint.render_as_hash(records),
+            pagination: pagination
+          }
+        end
+        render json: payload
       end
 
       def show
         apply_requested_locale
-        event = public_scope.find_by(id: params[:id])
-        raise Api::ApplicationError.new(code: Api::ErrorCodes::NOT_FOUND, message: 'Event not found.') if event.nil?
+        locale = requested_locale.to_s
+        payload = Caching::Store.fetch('events', 'show', params[:id], locale, expires_in: 2.minutes) do
+          event = public_scope.find_by(id: params[:id])
+          raise Api::ApplicationError.new(code: Api::ErrorCodes::NOT_FOUND, message: 'Event not found.') if event.nil?
 
-        render json: Api::EventBlueprint.render(event, view: :detail)
+          Api::EventBlueprint.render_as_hash(event, view: :detail)
+        end
+        render json: payload
       end
 
       private
+
+      def index_cache_key
+        Digest::SHA256.hexdigest(
+          [
+            requested_locale,
+            params[:page],
+            params[:per_page],
+            params[:sort],
+            params[:category_id],
+            params[:city],
+            params[:organization_id],
+            params[:q]
+          ].map(&:to_s).join('|')
+        )
+      end
 
       def public_scope
         Events::CatalogQuery.call({}, locale: requested_locale)

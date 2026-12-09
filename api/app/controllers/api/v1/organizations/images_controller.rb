@@ -56,7 +56,7 @@ module Api
             code: 'VALIDATION_ERROR',
             message: I18n.t('api_errors.validation_error', default: 'Validation failed'),
             details: details,
-            status: :unprocessable_entity
+            status: :unprocessable_content
           )
         end
       end

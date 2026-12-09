@@ -32,6 +32,8 @@ class Organization < ApplicationRecord
   validates :slug, presence: true, uniqueness: { case_sensitive: false }
   validates :contact_email, presence: true
   validates :status, inclusion: { in: STATUSES }
+
+  after_commit :bust_domain_caches
   validates :rejection_reason, presence: true, if: -> { status == 'rejected' }
   validates :approved_at, presence: true, if: -> { status == 'approved' }
   validates :block_reason, presence: true, if: :blocked?
@@ -80,5 +82,9 @@ class Organization < ApplicationRecord
   def assign_designated_owner
     return if owner_user.blank?
     company_members.create!(user: owner_user, role_id: Role::OWNER_ID, added_by: nil)
+  end
+
+  def bust_domain_caches
+    Caching::Invalidator.organization_changed!(slug)
   end
 end

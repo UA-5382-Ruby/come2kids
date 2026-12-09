@@ -42,7 +42,8 @@ RSpec.describe Order, type: :model do
         'pending' => 'pending',
         'paid' => 'paid',
         'cancelled' => 'cancelled',
-        'expired' => 'expired'
+        'expired' => 'expired',
+        'failed' => 'failed'
       )
     end
   end

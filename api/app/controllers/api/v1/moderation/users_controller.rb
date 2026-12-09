@@ -10,12 +10,14 @@ module Api
         def block
           authorize [ :moderation, @user ], :block?
           result = ::Moderation::BlockUser.call(user: @user, moderator: current_user, reason: reason_param)
+          log_user_moderation(result, 'block')
           render_result(result, blueprint: Api::ModerationUserBlueprint)
         end
 
         def unblock
           authorize [ :moderation, @user ], :block?
           result = ::Moderation::UnblockUser.call(user: @user, moderator: current_user, reason: reason_param)
+          log_user_moderation(result, 'unblock')
           render_result(result, blueprint: Api::ModerationUserBlueprint)
         end
 
@@ -23,6 +25,14 @@ module Api
 
         def load_user
           @user = User.find(params[:id])
+        end
+
+        def log_user_moderation(result, decision)
+          if result.success?
+            App::Log.info(component: 'moderation', msg: 'user_decision', user_id: @user.id, decision: decision)
+          else
+            App::Log.warn(component: 'moderation', msg: 'user_decision_failed', user_id: @user.id, decision: decision)
+          end
         end
       end
     end

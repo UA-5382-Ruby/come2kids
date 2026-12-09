@@ -26,6 +26,13 @@ module Api
           text: question_params[:text]
         )
 
+        if result.success?
+          log_activity(action: 'question.create', result: 'success', entity: result.value!)
+          App::Log.info(component: 'questions', msg: 'question_created', question_id: result.value!.id,
+                        target_type: target_type, target_id: target_id)
+        else
+          App::Log.warn(component: 'questions', msg: 'question_create_failed', target_type: target_type)
+        end
         render_result result, blueprint: Api::QuestionBlueprint, status: :created
       end
 
@@ -34,6 +41,8 @@ module Api
         result = Questions::DestroyService.call(actor: current_user, question: question)
         raise result.failure if result.failure?
 
+        log_activity(action: 'question.delete', result: 'success', entity: question)
+        App::Log.info(component: 'questions', msg: 'question_deleted', question_id: question.id)
         head :no_content
       end
 

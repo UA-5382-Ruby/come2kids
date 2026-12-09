@@ -15,18 +15,28 @@ module Api
         email = params[:email].to_s.strip.downcase
         password = params[:password].to_s
         return render_missing_credentials(email, password) if email.blank? || password.blank?
+
         user = User.authenticate_by(email: email, password: password)
         unless account_usable?(user)
-          return render_error(code: Api::ErrorCodes::INVALID_CREDENTIALS, message: 'Invalid email or password',
-            status: :unauthorized)
+          log_activity(action: 'user.login', result: 'failure', user: nil, metadata: { reason: 'invalid_credentials' })
+          App::Log.warn(component: 'auth', msg: 'login_failed', reason: 'invalid_credentials')
+          return render_error(code: Api::ErrorCodes::INVALID_CREDENTIALS, message: 'Invalid email or password', status: :unauthorized)
         end
-        unless user.is_email_confirmed?
-          return render_error(code: Api::ErrorCodes::EMAIL_NOT_CONFIRMED, message: 'Please confirm your email first',
-            status: :forbidden)
-        end
-        # FR-APP-1: correct credentials of a blocked user return 403 with an appeal token.
-        return render_user_blocked(user, appeal_token: JwtService.encode_appeal(user)) if user.blocked?
 
+        unless user.is_email_confirmed?
+          log_activity(action: 'user.login', result: 'failure', user: user, entity: user, metadata: { reason: 'email_not_confirmed' })
+          App::Log.warn(component: 'auth', msg: 'login_failed', reason: 'email_not_confirmed', user_id: user.id)
+          return render_error(code: Api::ErrorCodes::EMAIL_NOT_CONFIRMED, message: 'Please confirm your email first', status: :forbidden)
+        end
+
+        if user.blocked?
+          log_activity(action: 'user.login', result: 'failure', user: user, entity: user, metadata: { reason: 'user_blocked' })
+          App::Log.warn(component: 'auth', msg: 'login_failed', reason: 'user_blocked', user_id: user.id)
+          return render_user_blocked(user, appeal_token: JwtService.encode_appeal(user))
+        end
+
+        log_activity(action: 'user.login', result: 'success', user: user, entity: user)
+        App::Log.info(component: 'auth', msg: 'login_ok', user_id: user.id)
         render json: {
           access_token: JwtService.encode(user),
           token_type: 'Bearer',

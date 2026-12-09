@@ -53,7 +53,7 @@ RSpec.describe 'Api::V1::Orders', type: :request do
     it 'returns the existing validation response for an array quantity' do
       post "/api/v1/events/#{published_event.id}/orders",
            params: { ticket_type_id: ticket_type.id, quantity: [ '2' ] }, headers: headers, as: :json
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body['code']).to eq('UNPROCESSABLE_ENTITY')
       expect(Order.count).to eq(0)
     end
@@ -62,7 +62,7 @@ RSpec.describe 'Api::V1::Orders', type: :request do
       published_event.update!(status: 'draft')
       post "/api/v1/events/#{published_event.id}/orders",
            params: { ticket_type_id: ticket_type.id, quantity: 2 }, headers: headers
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(Order.count).to eq(0)
     end
 
@@ -70,7 +70,7 @@ RSpec.describe 'Api::V1::Orders', type: :request do
       published_event.organization.update!(status: 'blocked', blocked_at: Time.current, block_reason: 'Fraud')
       post "/api/v1/events/#{published_event.id}/orders",
            params: { ticket_type_id: ticket_type.id, quantity: 2 }, headers: headers
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body['message']).to eq('Ticket sales are closed for this event')
       expect(Order.count).to eq(0)
     end
@@ -126,7 +126,7 @@ RSpec.describe 'Api::V1::Orders', type: :request do
              params: { ticket_type_id: ticket_type.id, quantity: 20 },
              headers: headers
 
-        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response).to have_http_status(:unprocessable_content)
         expect(response.parsed_body['code']).to eq('EVENT_SOLD_OUT')
       end
     end

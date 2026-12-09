@@ -14,4 +14,8 @@ class OrderPolicy < ApplicationPolicy
   def show?
     user.present? && record.user_id == user.id
   end
+
+  def create_payment?
+    show?
+  end
 end

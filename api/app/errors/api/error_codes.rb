@@ -29,13 +29,17 @@ module Api
     SUBSCRIPTION_ALREADY_EXISTS = 'SUBSCRIPTION_ALREADY_EXISTS'
     SUBSCRIPTION_TARGET_UNAVAILABLE = 'SUBSCRIPTION_TARGET_UNAVAILABLE'
 
+    OWNERSHIP_TRANSFER_PENDING = 'OWNERSHIP_TRANSFER_PENDING'
+    OWNERSHIP_TRANSFER_EXPIRED = 'OWNERSHIP_TRANSFER_EXPIRED'
+    RECIPIENT_ALREADY_OWNER = 'RECIPIENT_ALREADY_OWNER'
+
     HTTP_STATUSES = {
       BAD_REQUEST => :bad_request,
       UNAUTHORIZED => :unauthorized,
       FORBIDDEN => :forbidden,
       NOT_FOUND => :not_found,
       CONFLICT => :conflict,
-      VALIDATION_FAILED => :unprocessable_entity,
+      VALIDATION_FAILED => :unprocessable_content,
       TOO_MANY_REQUESTS => :too_many_requests,
       INTERNAL_SERVER_ERROR => :internal_server_error,
       INVALID_CREDENTIALS => :unauthorized,
@@ -49,7 +53,10 @@ module Api
       APPEAL_COOLDOWN => :too_many_requests,
       APPEAL_TOKEN_SCOPE => :forbidden,
       SUBSCRIPTION_ALREADY_EXISTS => :conflict,
-      SUBSCRIPTION_TARGET_UNAVAILABLE => :unprocessable_entity
+      SUBSCRIPTION_TARGET_UNAVAILABLE => :unprocessable_content,
+      OWNERSHIP_TRANSFER_PENDING => :conflict,
+      OWNERSHIP_TRANSFER_EXPIRED => :conflict,
+      RECIPIENT_ALREADY_OWNER => :unprocessable_content
     }.freeze
   end
 end

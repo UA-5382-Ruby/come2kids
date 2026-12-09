@@ -1,0 +1,31 @@
+uk:
+  ownership_transfers:
+    errors:
+      validation_failed: "Перевірка не пройшла."
+      not_pending: "Передачу вже опрацьовано або скасовано."
+      expired: "Термін дії передачі минув."
+      not_recipient: "Передачу призначено іншому користувачу."
+      pending_exists: "Для організації вже є активна передача власності."
+      recipient_not_found: "Користувача з такою адресою не знайдено."
+      recipient_not_verified: "Отримувач не підтвердив email."
+      recipient_blocked: "Отримувач заблокований."
+      recipient_is_owner: "Отримувач уже володіє організацією."
+      recipient_is_self: "Не можна передати організацію самому собі."
+      organization_not_approved: "Організація не схвалена або заблокована."
+    mail:
+      footer: "Come2Kids"
+      requested:
+        subject: "Запит на передачу організації %{organization}"
+        heading: "Вам пропонують стати власником організації"
+        body: "%{from} запрошує вас стати власником організації «%{organization}»."
+        expires: "Прийняти або відхилити можна до %{expires_at}."
+        action_hint: "Прийміть або відхиліть передачу в застосунку."
+      accepted:
+        subject: "Передачу організації %{organization} прийнято"
+        heading: "Передачу власності завершено"
+        body: "Власником організації «%{organization}» тепер є %{to}."
+        previous_owner_note: "Попередній власник %{from} залишився менеджером."
+      declined:
+        subject: "Передачу організації %{organization} відхилено"
+        heading: "Передачу власності відхилено"
+        body: "%{to} відхилив передачу організації «%{organization}»."

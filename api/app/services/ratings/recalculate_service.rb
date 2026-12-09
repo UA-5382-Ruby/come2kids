@@ -16,6 +16,7 @@ module Ratings
         average_rating: average,
         reviews_count: count.to_i
       )
+      bust_caches!
     end
 
     private
@@ -28,6 +29,15 @@ module Ratings
         @record.organization_reviews
       else
         raise ArgumentError, "Unsupported record type: #{@record.class}"
+      end
+    end
+
+    def bust_caches!
+      case @record
+      when Event
+        Caching::Invalidator.event_changed!(@record.id)
+      when Organization
+        Caching::Invalidator.organization_changed!(@record.slug)
       end
     end
   end

@@ -12,7 +12,7 @@ module Api
           password_confirmation = params[:password_confirmation]
 
           Accounts::ResetPassword.call(token, password, password_confirmation)
-
+          log_activity(action: 'user.password_reset', result: 'success', user: nil)
           render json: { message: I18n.t('auth.password_reset_success') }, status: :ok
         rescue ActionController::ParameterMissing => e
           render json: { code: 'PARAMETER_MISSING', message: e.message }, status: :bad_request
@@ -23,6 +23,7 @@ module Api
             details: e.record.errors.map { |err| { field: err.attribute, error: err.type } }
           }, status: :unprocessable_content
         rescue ApiError => e
+          log_activity(action: 'user.password_reset', result: 'failure', user: nil, metadata: { reason: e.code.to_s })
           render json: { code: e.code.to_s.upcase }, status: e.status || :unprocessable_content
         end
       end

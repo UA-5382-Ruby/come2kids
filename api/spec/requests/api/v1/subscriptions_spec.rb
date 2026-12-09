@@ -45,7 +45,7 @@ RSpec.describe 'Api::V1::Subscriptions', type: :request do
 
       post '/api/v1/subscriptions', params: { target_type: 'event', target_id: draft.id }, headers: headers
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body['code']).to eq('SUBSCRIPTION_TARGET_UNAVAILABLE')
     end
 
@@ -62,14 +62,14 @@ RSpec.describe 'Api::V1::Subscriptions', type: :request do
 
       post '/api/v1/subscriptions', params: { target_type: 'organization', target_id: blocked.id }, headers: headers
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body['code']).to eq('SUBSCRIPTION_TARGET_UNAVAILABLE')
     end
 
     it 'rejects an unknown target type' do
       post '/api/v1/subscriptions', params: { target_type: 'user', target_id: user.id }, headers: headers
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body['code']).to eq('VALIDATION_FAILED')
     end
 
@@ -162,7 +162,7 @@ RSpec.describe 'Api::V1::Subscriptions', type: :request do
 
       get '/api/v1/subscriptions/unsubscribe', params: { token: "#{Subscriptions::UnsubscribeToken.generate(subscription)}x" }
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body['code']).to eq('TOKEN_INVALID')
       expect(Subscription.exists?(subscription.id)).to be(true)
     end

@@ -1,0 +1,4 @@
+<h1><%= I18n.t('ownership_transfers.mail.accepted.heading') %></h1>
+<p><%= I18n.t('ownership_transfers.mail.accepted.body', to: @to_name, organization: @organization_name) %></p>
+<p><%= I18n.t('ownership_transfers.mail.accepted.previous_owner_note', from: @from_name) %></p>
+<p><%= I18n.t('ownership_transfers.mail.footer') %></p>

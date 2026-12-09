@@ -1,0 +1,31 @@
+en:
+  ownership_transfers:
+    errors:
+      validation_failed: "Validation failed."
+      not_pending: "The transfer has already been handled or cancelled."
+      expired: "The transfer has expired."
+      not_recipient: "This transfer is addressed to another user."
+      pending_exists: "This organization already has a pending ownership transfer."
+      recipient_not_found: "No user with this email was found."
+      recipient_not_verified: "The recipient has not confirmed their email."
+      recipient_blocked: "The recipient is blocked."
+      recipient_is_owner: "The recipient already owns an organization."
+      recipient_is_self: "You cannot transfer the organization to yourself."
+      organization_not_approved: "The organization is not approved or is blocked."
+    mail:
+      footer: "Come2Kids"
+      requested:
+        subject: "Ownership transfer request for %{organization}"
+        heading: "You are invited to become the organization owner"
+        body: "%{from} invites you to become the owner of \"%{organization}\"."
+        expires: "You can accept or decline until %{expires_at}."
+        action_hint: "Accept or decline the transfer in the application."
+      accepted:
+        subject: "Ownership transfer of %{organization} accepted"
+        heading: "Ownership transfer completed"
+        body: "%{to} is now the owner of \"%{organization}\"."
+        previous_owner_note: "The previous owner %{from} stays as a manager."
+      declined:
+        subject: "Ownership transfer of %{organization} declined"
+        heading: "Ownership transfer declined"
+        body: "%{to} declined the ownership transfer of \"%{organization}\"."

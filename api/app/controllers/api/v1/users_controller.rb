@@ -13,10 +13,17 @@ module Api
 
       def update
         if current_user.update(user_params)
+          log_activity(
+            action: 'user.profile_update',
+            result: 'success',
+            entity: current_user,
+            metadata: { changed_fields: current_user.previous_changes.keys - [ 'updated_at' ] }
+          )
           render json: profile_data
         else
+          log_activity(action: 'user.profile_update', result: 'failure', entity: current_user)
           render json: { errors: current_user.errors.full_messages },
-                 status: :unprocessable_entity
+                status: :unprocessable_content
         end
       end
 

@@ -1,10 +1,10 @@
 # frozen_string_literal: true
 
 module ActivityLogs
-  # Writes append-only activity log documents to MongoDB.
-  # Always returns Dry::Monads::Result — never raises to the caller.
   class Writer
     include Dry::Monads[:result]
+
+    SENSITIVE_KEY_PATTERN = /password|token|secret|card|cvv|cvc|pan|authorization|api_key/i
 
     def self.call(**attrs)
       new(**attrs).call
@@ -26,12 +26,29 @@ module ActivityLogs
         ip: @attrs[:ip],
         user_agent: @attrs[:user_agent],
         request_id: @attrs[:request_id],
-        metadata: @attrs.fetch(:metadata, {}),
+        metadata: sanitize_metadata(@attrs.fetch(:metadata, {}))
       )
       Success(log)
     rescue StandardError => e
       Rails.logger.error("[ActivityLogs::Writer] failed to persist log: #{e.class}: #{e.message}")
       Failure(e)
+    end
+
+    private
+
+    def sanitize_metadata(value)
+      case value
+      when Hash
+        value.each_with_object({}) do |(k, v), acc|
+          next if k.to_s.match?(SENSITIVE_KEY_PATTERN)
+
+          acc[k.to_s] = sanitize_metadata(v)
+        end
+      when Array
+        value.map { |item| sanitize_metadata(item) }
+      else
+        value
+      end
     end
   end
 end

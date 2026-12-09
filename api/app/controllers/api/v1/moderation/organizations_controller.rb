@@ -14,10 +14,18 @@ module Api
           authorize [ :moderation, Organization ]
           status = queue_status(Organization::STATUSES, default: 'pending_approval',
                                                         aliases: { 'pending' => 'pending_approval' })
-          relation = filter_by_status(Organization.includes(:organization_translations, :owner), status)
-          records, pagination = paginate_collection(relation, sortable: SORTABLE, filterable: { city: :city })
-
-          render_collection(records, blueprint: Api::ModerationOrganizationBlueprint, pagination: pagination)
+          cache_key = Digest::SHA256.hexdigest(
+            [ status, params[:page], params[:per_page], params[:sort], params[:city] ].map(&:to_s).join('|')
+          )
+          payload = Caching::Store.fetch('moderation', 'organizations', cache_key, expires_in: 20.seconds) do
+            relation = filter_by_status(Organization.includes(:organization_translations, :owner), status)
+            records, pagination = paginate_collection(relation, sortable: SORTABLE, filterable: { city: :city })
+            {
+              data: Api::ModerationOrganizationBlueprint.render_as_hash(records),
+              pagination: pagination
+            }
+          end
+          render json: payload
         end
 
         def approve
@@ -30,14 +38,18 @@ module Api
 
         def block
           authorize [ :moderation, @organization ], :block?
-          render_organization(::Moderation::BlockOrganization.call(organization: @organization,
-                                                                   moderator: current_user, reason: reason_param))
+          result = ::Moderation::BlockOrganization.call(organization: @organization,
+                                                        moderator: current_user, reason: reason_param)
+          log_moderation_org(result, 'block')
+          render_organization(result)
         end
 
         def unblock
           authorize [ :moderation, @organization ], :block?
-          render_organization(::Moderation::UnblockOrganization.call(organization: @organization,
-                                                                     moderator: current_user, reason: reason_param))
+          result = ::Moderation::UnblockOrganization.call(organization: @organization,
+                                                          moderator: current_user, reason: reason_param)
+          log_moderation_org(result, 'unblock')
+          render_organization(result)
         end
 
         private
@@ -48,12 +60,26 @@ module Api
 
         def decide(decision)
           authorize [ :moderation, @organization ], :decide?
-          render_organization(::Moderation::DecideOrganization.call(organization: @organization,
-                                                                    moderator: current_user,
-                                                                    decision: decision, reason: reason_param))
+          result = ::Moderation::DecideOrganization.call(organization: @organization,
+                                                         moderator: current_user,
+                                                         decision: decision, reason: reason_param)
+          log_moderation_org(result, decision)
+          render_organization(result)
+        end
+
+        def log_moderation_org(result, decision)
+          if result.success?
+            App::Log.info(component: 'moderation', msg: 'organization_decision',
+                          organization_id: @organization.id, decision: decision)
+          else
+            App::Log.warn(component: 'moderation', msg: 'organization_decision_failed',
+                          organization_id: @organization.id, decision: decision)
+          end
         end
 
         def render_organization(result)
+          Caching::Invalidator.organization_changed!(@organization.slug)
+          Caching::Invalidator.moderation_queues_changed!
           render_result(result, blueprint: Api::ModerationOrganizationBlueprint)
         end
       end

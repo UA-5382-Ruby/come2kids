@@ -8,30 +8,45 @@ module Api
         before_action :set_locale
 
         def index
-          organizations = Organization.publicly_visible
-                                      .includes(:organization_translations)
-
-          organizations = apply_search(organizations) if params[:search].present?
-
-          organizations = organizations.order(created_at: :desc)
-                                       .limit(limit_param)
-                                       .offset(offset_param)
-
-          render json: Api::Public::OrganizationBlueprint.render(
-            organizations,
-            root: :organizations,
-            meta: { total: Organization.publicly_visible.count }
+          cache_key = Digest::SHA256.hexdigest(
+            [ I18n.locale, params[:search], limit_param, offset_param ].map(&:to_s).join('|')
           )
+          payload = Caching::Store.fetch('organizations', 'index', cache_key, expires_in: 2.minutes) do
+            organizations = Organization.publicly_visible
+                                        .includes(:organization_translations)
+
+            organizations = apply_search(organizations) if params[:search].present?
+
+            organizations = organizations.order(created_at: :desc)
+                                         .limit(limit_param)
+                                         .offset(offset_param)
+
+            JSON.parse(
+              Api::Public::OrganizationBlueprint.render(
+                organizations,
+                root: :organizations,
+                meta: { total: Organization.publicly_visible.count }
+              )
+            )
+          end
+          render json: payload
         end
 
         def show
-          organization = Organization.publicly_visible.find_by(slug: params[:id])
+          payload = Caching::Store.fetch('organizations', 'show', params[:id], I18n.locale, expires_in: 2.minutes) do
+            organization = Organization.publicly_visible.find_by(slug: params[:id])
+            next nil unless organization
 
-          if organization
-            render json: Api::Public::OrganizationBlueprint.render(
-              organization,
-              root: :organization
+            JSON.parse(
+              Api::Public::OrganizationBlueprint.render(
+                organization,
+                root: :organization
+              )
             )
+          end
+
+          if payload
+            render json: payload
           else
             render json: { code: 'NOT_FOUND', message: I18n.t('errors.not_found', default: 'Not found') },
                    status: :not_found
