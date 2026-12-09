@@ -97,6 +97,7 @@ Rails.application.routes.draw do
 
         resources :questions, only: :index
         resources :logs, only: :index
+        resources :activity_logs, path: 'activity-logs', only: :index
       end
 
       # Organization events (US-5.1)
