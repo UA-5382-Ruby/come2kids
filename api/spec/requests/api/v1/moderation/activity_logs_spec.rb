@@ -3,13 +3,11 @@
 require 'rails_helper'
 
 RSpec.describe 'GET /api/v1/moderation/activity-logs', type: :request do
-  let(:moderator) { create(:user, :moderator) }
-  let(:regular_user) { create(:user) }
-  let(:moderator_headers) { { 'Authorization' => "Bearer #{JwtService.encode(moderator)}" } }
-  let(:user_headers) { { 'Authorization' => "Bearer #{JwtService.encode(regular_user)}" } }
-
   before { ActivityLog.delete_all }
   after { ActivityLog.delete_all }
+
+  let(:moderator) { create(:user, :moderator) }
+  let(:regular_user) { create(:user) }
 
   let!(:older_log) do
     ActivityLog.create!(
@@ -39,9 +37,13 @@ RSpec.describe 'GET /api/v1/moderation/activity-logs', type: :request do
     )
   end
 
+  def auth_headers(user)
+    { 'Authorization' => "Bearer #{JwtService.encode(user)}" }
+  end
+
   context 'when authenticated as a moderator' do
     it 'returns paginated logs sorted by timestamp desc' do
-      get '/api/v1/moderation/activity-logs', params: { page: 1, pageSize: 1 }, headers: moderator_headers
+      get '/api/v1/moderation/activity-logs', params: { page: 1, pageSize: 1 }, headers: auth_headers(moderator)
 
       expect(response).to have_http_status(:ok)
       body = response.parsed_body
@@ -58,7 +60,7 @@ RSpec.describe 'GET /api/v1/moderation/activity-logs', type: :request do
     it 'filters by user_id and action' do
       get '/api/v1/moderation/activity-logs',
           params: { user_id: regular_user.id, action: 'user.login' },
-          headers: moderator_headers
+          headers: auth_headers(moderator)
 
       expect(response).to have_http_status(:ok)
       ids = response.parsed_body['data'].map { |item| item['id'] }
@@ -68,7 +70,7 @@ RSpec.describe 'GET /api/v1/moderation/activity-logs', type: :request do
     it 'filters by date range (from and to)' do
       get '/api/v1/moderation/activity-logs',
           params: { from: 3.hours.ago.utc.iso8601, to: Time.current.utc.iso8601 },
-          headers: moderator_headers
+          headers: auth_headers(moderator)
 
       expect(response).to have_http_status(:ok)
       ids = response.parsed_body['data'].map { |item| item['id'] }
@@ -76,7 +78,7 @@ RSpec.describe 'GET /api/v1/moderation/activity-logs', type: :request do
     end
 
     it 'returns 400 for invalid ISO 8601 timestamp' do
-      get '/api/v1/moderation/activity-logs', params: { from: 'not-a-date' }, headers: moderator_headers
+      get '/api/v1/moderation/activity-logs', params: { from: 'not-a-date' }, headers: auth_headers(moderator)
 
       expect(response).to have_http_status(:bad_request)
     end
@@ -84,7 +86,7 @@ RSpec.describe 'GET /api/v1/moderation/activity-logs', type: :request do
 
   context 'when authenticated as a regular user' do
     it 'returns 403 forbidden' do
-      get '/api/v1/moderation/activity-logs', headers: user_headers
+      get '/api/v1/moderation/activity-logs', headers: auth_headers(regular_user)
 
       expect(response).to have_http_status(:forbidden)
     end
