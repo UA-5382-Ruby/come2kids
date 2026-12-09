@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
 module App
-  # Structured JSON application logs. Never log tokens, passwords, or card data.
+  # Structured JSON application logs (FR-LOG-5). Never log personal, auth, or payment data.
   module Log
     BLOCKED_KEYS = %i[
-      token password password_confirmation card cvv authorization
-      access_token refresh_token x_token page_url pageUrl
+      token password password_confirmation card card_number cvv cvc authorization
+      access_token refresh_token x_token page_url pageUrl secret email phone
     ].freeze
 
     module_function
@@ -23,16 +23,30 @@ module App
     end
 
     def write(level, component, fields)
-      payload = sanitize(fields).merge(component: component.to_s)
+      payload = {
+        timestamp: Time.current.utc.iso8601,
+        level: level.to_s,
+        component: component.to_s
+      }
+      payload[:request_id] = Current.request_id if Current.request_id.present?
+      payload.merge!(sanitize(fields))
+
       Rails.logger.public_send(level, payload.to_json)
     end
     private_class_method :write
 
-    def sanitize(fields)
-      fields.each_with_object({}) do |(key, value), acc|
-        next if BLOCKED_KEYS.include?(key.to_sym)
+    def sanitize(value)
+      case value
+      when Hash
+        value.each_with_object({}) do |(key, val), acc|
+          next if BLOCKED_KEYS.include?(key.to_sym)
 
-        acc[key.to_sym] = value
+          acc[key.to_sym] = sanitize(val)
+        end
+      when Array
+        value.map { |item| sanitize(item) }
+      else
+        value
       end
     end
     private_class_method :sanitize
