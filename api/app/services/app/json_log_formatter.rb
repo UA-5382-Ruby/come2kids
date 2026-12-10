@@ -5,6 +5,8 @@ require 'logger'
 module App
   # Formats Rails.logger output as structured JSON (FR-LOG-5).
   class JsonLogFormatter < ::Logger::Formatter
+    include ActiveSupport::TaggedLogging::Formatter
+
     def call(severity, time, _progname, msg)
       return "#{msg}\n" if json_object?(msg)
 
@@ -14,6 +16,7 @@ module App
         message: msg.to_s
       }
       payload[:request_id] = Current.request_id if Current.request_id.present?
+      payload[:tags] = current_tags if current_tags.any?
       "#{payload.to_json}\n"
     end
 
