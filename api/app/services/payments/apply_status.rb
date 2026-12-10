@@ -69,6 +69,24 @@ module Payments
           from_status: from_status,
           to_status: order.reload.status
         )
+        ActivityLogs::LogService.call(
+          user_id: order.user_id,
+          role: order.user&.platform_role&.downcase || 'user',
+          action: 'payment.status_changed',
+          entity_type: 'Payment',
+          entity_id: payment.id,
+          result: @remote_status == 'failure' ? 'failure' : 'success',
+          ip: Current.ip,
+          user_agent: Current.user_agent,
+          request_id: Current.request_id,
+          metadata: {
+            order_id: order.id,
+            invoice_id: payment.invoice_id,
+            remote_status: @remote_status,
+            from_status: from_status,
+            to_status: order.status
+          }
+        )
         Success(:applied)
       end
     end

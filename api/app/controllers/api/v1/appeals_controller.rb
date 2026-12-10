@@ -14,7 +14,14 @@ module Api
       def create
         authorize Appeal.new(target: @target, submitted_by: current_user)
         result = ::Appeals::Submit.call(user: current_user, target: @target, message: params[:message])
-
+        if result.success?
+          log_activity(
+            action: 'appeal.create',
+            result: 'success',
+            entity: result.value!,
+            metadata: { target_type: @target.class.name, target_id: @target.id }
+          )
+        end
         render_result(result, blueprint: Api::AppealBlueprint, status: :created)
       end
 
