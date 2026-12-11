@@ -45,8 +45,8 @@ module Moderation
       event.organization.lock!
       return if event.organization.accepts_event_changes?
 
-      fail!(Api::ErrorCodes::INVALID_STATUS_TRANSITION, 'organization_not_approved',
-        details: [ { field: 'organization', message: event.organization.status } ])
+      fail!(Api::ErrorCodes::INVALID_STATUS_TRANSITION, I18n.t('moderation.errors.organization_not_approved'),
+            details: [ { field: 'organization', message: event.organization.status } ])
     end
 
     def publish_attributes

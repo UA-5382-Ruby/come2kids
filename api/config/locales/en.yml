@@ -27,12 +27,66 @@ en:
       cannot_add_owner: "The owner of the organization cannot be added as a manager."
       not_a_member: "This user is not a member of the organization."
       cannot_remove_owner: "You cannot remove the owner of the organization."
+    answers:
+      forbidden: "You are not allowed to answer this question."
+    event_media:
+      already_has_banner: "already has a banner"
+      must_be_attached: "must be attached"
+      invalid_content_type: "must be JPEG, PNG, or WEBP"
+      invalid_order: "must list every gallery image once"
+    event_reviews:
+      event_not_ended: "You can only review an event after it has ended"
+      ticket_required: "You must hold a ticket for this event to leave a review"
+      already_reviewed: "You have already reviewed this event"
+    event_revisions:
+      not_pending: "is not pending"
+      cannot_remove_ticket_type: "cannot remove %{name}"
+      already_has_pending: "already has a pending revision"
+      image_kind_mismatch: "kind does not match"
+      must_include_ticket_type: "must include at least one ticket type"
+      invalid_image: "contain an image that is not on this event"
+      end_at_must_be_after_start_at: "must be after start_at"
+      invalid_location_type: "must be offline with an address or online with a link"
+      uk_title_required: "Ukrainian title is required"
+      invalid_ticket_type_id: "is not a ticket type of this event"
+      quantity_below_demand: "is below tickets already held"
+      not_an_event_image: "is not an image of this event"
+    orders:
+      invalid_quantity: "Quantity must be greater than zero."
+      event_not_published: "Ticket sales are closed for this event."
+      idempotency_conflict: "Idempotency key is already in use."
+      tickets_sold_out: "Not enough tickets available."
+      invoice_creation_failed: "Unable to create payment invoice for this order."
+    events:
+      duplicate_locale: "locale must be unique"
+      cannot_cancel: "cannot be cancelled unless it is published"
+      must_include_ticket_type: "must include at least one ticket type"
+      uk_title_required: "Ukrainian title is required"
+      invalid_location_type: "must be offline with an address or online with a link"
+      not_allowed_transition: "is not an allowed transition"
+      not_allowed_for_user: "is not allowed for this user"
+      reason_blank: "can't be blank"
+      not_found: "event not found"
+    organization_reviews:
+      already_reviewed: "You have already reviewed this organization."
+      attendance_required: "You must attend at least one event of this organization to leave a review."
+    questions:
+      delete_forbidden: "You can only delete your own questions."
+      hide_forbidden: "You are not allowed to hide this question."
+    tickets:
+      qr_token_required: "QR token is required."
+      not_found_for_event: "Ticket not found for this event."
+      event_cancelled: "The event is cancelled."
+      ticket_cancelled: "The ticket is cancelled."
+      already_used: "The ticket has already been used."
 
   api_errors:
     validation_error: "Validation failed."
     parameter_missing: "A required parameter is missing."
     token_invalid: "The token is invalid."
     token_used: "This token has already been used."
+    access_token_expired: "Access token has expired"
+    access_token_invalid: "Access token is invalid"
 
   auth:
     registered: "Registration complete. We have sent an email to confirm your address."

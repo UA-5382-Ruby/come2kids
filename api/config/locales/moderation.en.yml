@@ -17,6 +17,7 @@ en:
       user_blocked: "Your account has been blocked."
       invalid_status_filter: "is not a valid status"
 
+
   moderation_mailer:
     greeting: "Hello, %{name}!"
     reason_label: "Reason given by the moderator:"

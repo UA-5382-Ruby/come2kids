@@ -42,9 +42,9 @@ class JwtService
         algorithm: ALGORITHM, iss: ISSUER, verify_iss: true, verify_iat: true, required_claims: %w[sub exp])
       payload
     rescue JWT::ExpiredSignature
-      raise ExpiredToken, 'Access token has expired'
+      raise ExpiredToken, I18n.t('api_errors.access_token_expired')
     rescue JWT::DecodeError
-      raise InvalidToken, 'Access token is invalid'
+      raise InvalidToken, I18n.t('api_errors.access_token_invalid')
     end
   end
 end

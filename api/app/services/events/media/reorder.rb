@@ -37,7 +37,7 @@ module Events
 
       def invalid_order
         media = EventMedia.new(event: @event, kind: 'gallery', position: 0)
-        media.errors.add(:image_ids, 'must list every gallery image once')
+        media.errors.add(:image_ids, I18n.t('errors.event_media.invalid_order'))
         media
       end
     end

@@ -33,7 +33,7 @@ Rails.application.configure do
   }
 
   # Store uploaded files on the local file system (see config/storage.yml for options).
-  config.active_storage.service = :cloudflare
+  config.active_storage.service = :local
 
   # Deliver via SMTP (Mailpit locally / Compose, or real SMTP via env).
   config.action_mailer.delivery_method = :smtp

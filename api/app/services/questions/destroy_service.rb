@@ -17,7 +17,7 @@ module Questions
       unless @question.author_id == @actor.id
         return Failure(Api::ApplicationError.new(
                          code: Api::ErrorCodes::FORBIDDEN,
-                         message: 'You can only delete your own questions.'
+                         message: I18n.t('errors.questions.delete_forbidden')
                        ))
       end
 

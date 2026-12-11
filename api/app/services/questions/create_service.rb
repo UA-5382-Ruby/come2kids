@@ -28,7 +28,7 @@ module Questions
       else
         Failure(Api::ApplicationError.new(
                   code: Api::ErrorCodes::VALIDATION_FAILED,
-                  message: 'Validation failed.',
+                  message: I18n.t('api_errors.validation_error'),
                   details: question.errors.full_messages
                 ))
       end

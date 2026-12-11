@@ -30,7 +30,7 @@ module Events
         @revision.save!
         Success(@revision)
       rescue ActiveRecord::RecordNotUnique
-        @revision.errors.add(:event, 'already has a pending revision')
+        @revision.errors.add(:event, I18n.t('errors.event_revisions.already_has_pending'))
         Failure(@revision)
       end
 
@@ -71,7 +71,7 @@ module Events
           values = raw.to_h.symbolize_keys
           media = @event.event_media.find_by(id: values[:id])
           next image_error(values[:id]) unless media
-          next image_error(values[:id], 'kind does not match') if values[:kind].present? && values[:kind] != media.kind
+          next image_error(values[:id], I18n.t('errors.event_revisions.image_kind_mismatch')) if values[:kind].present? && values[:kind] != media.kind
 
           Snapshot.image(media, values.fetch(:position, media.position))
         end
@@ -82,9 +82,9 @@ module Events
         require_place(payload)
         require_uk_title(payload['translations'])
         @revision.errors.add(:category, :blank) if payload['category_id'].blank?
-        @revision.errors.add(:ticket_types, 'must include at least one') if Array(payload['ticket_types']).empty?
+        @revision.errors.add(:ticket_types, I18n.t('errors.event_revisions.must_include_ticket_type')) if Array(payload['ticket_types']).empty?
         validate_ticket_types(Array(payload['ticket_types']))
-        @revision.errors.add(:images, 'contain an image that is not on this event') if payload['images']&.include?(nil)
+        @revision.errors.add(:images, I18n.t('errors.event_revisions.invalid_image')) if payload['images']&.include?(nil)
       end
 
       def require_schedule(payload)
@@ -95,7 +95,7 @@ module Events
 
         start_at = Time.zone.parse(payload['start_at'].to_s)
         finish = Time.zone.parse(payload['end_at'].to_s)
-        @revision.errors.add(:end_at, 'must be after start_at') if start_at && finish && finish <= start_at
+        @revision.errors.add(:end_at, I18n.t('errors.event_revisions.end_at_must_be_after_start_at')) if start_at && finish && finish <= start_at
       end
 
       def require_place(payload)
@@ -105,7 +105,7 @@ module Events
         when 'online'
           @revision.errors.add(:online_url, :blank) if payload['online_url'].blank?
         else
-          @revision.errors.add(:location_type, 'must be offline with an address or online with a link')
+          @revision.errors.add(:location_type, I18n.t('errors.event_revisions.invalid_location_type'))
         end
       end
 
@@ -113,7 +113,7 @@ module Events
         ready = Array(rows).any? { |row| row['locale'] == 'uk' && row['title'].present? }
         return if ready
 
-        @revision.errors.add(:translations, 'uk title is required')
+        @revision.errors.add(:translations, I18n.t('errors.event_revisions.uk_title_required'))
       end
 
       def validate_ticket_types(rows)
@@ -122,24 +122,24 @@ module Events
           next if ids.include?(existing.id)
 
           demand = TicketDemand.for(existing.id)
-          @revision.errors.add(:ticket_types, "cannot remove #{existing.name}") if demand.positive?
+          @revision.errors.add(:ticket_types, I18n.t('errors.event_revisions.cannot_remove_ticket_type', name: existing.name)) if demand.positive? # ← ЗМІНЕНО
         end
         rows.each_with_index { |row, index| validate_ticket_type(row, index) }
       end
 
       def validate_ticket_type(row, index)
         if row['id'].present? && @event.ticket_types.none? { |type| type.id == row['id'] }
-          @revision.errors.add("ticket_types[#{index}].id", 'is not a ticket type of this event')
+          @revision.errors.add("ticket_types[#{index}].id", I18n.t('errors.event_revisions.invalid_ticket_type_id')) # ← ЗМІНЕНО
         end
         @revision.errors.add("ticket_types[#{index}].name", :blank) if row['name'].blank?
         quantity = row['total_quantity'].to_i
         demand = row['id'].present? ? TicketDemand.for(row['id']) : 0
         return if quantity.positive? && quantity >= demand
 
-        @revision.errors.add("ticket_types[#{index}].total_quantity", 'is below tickets already held')
+        @revision.errors.add("ticket_types[#{index}].total_quantity", I18n.t('errors.event_revisions.quantity_below_demand')) # ← ЗМІНЕНО
       end
 
-      def image_error(_id, _message = 'is not an image of this event')
+      def image_error(_id, _message = I18n.t('errors.event_revisions.not_an_event_image')) # ← ЗМІНЕНО
         nil
       end
     end

@@ -23,7 +23,7 @@ module OrganizationReviews
         text: @text
       )
     rescue ActiveRecord::RecordNotUnique
-      raise AlreadyReviewedError, 'You have already reviewed this organization'
+      raise AlreadyReviewedError, I18n.t('errors.organization_reviews.already_reviewed')
     end
 
     private
@@ -31,13 +31,13 @@ module OrganizationReviews
     def validate_not_already_reviewed!
       return unless OrganizationReview.exists?(user: @user, organization: @organization)
 
-      raise AlreadyReviewedError, 'You have already reviewed this organization'
+      raise AlreadyReviewedError, I18n.t('errors.organization_reviews.already_reviewed')
     end
 
     def validate_attendance!
       return if attended_organization_event?
 
-      raise AttendanceRequiredError, 'You must attend at least one event of this organization to leave a review'
+      raise AttendanceRequiredError, I18n.t('errors.organization_reviews.attendance_required')
     end
 
     def attended_organization_event?

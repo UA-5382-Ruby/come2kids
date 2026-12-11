@@ -30,7 +30,9 @@ module Events
       @event.errors.add(:end_at, :blank) if @event.end_at.blank?
       @event.errors.add(:time_zone, :blank) if @event.time_zone.blank?
       @event.errors.add(:category, :blank) if @event.category_id.blank?
-      @event.errors.add(:ticket_types, 'must include at least one') if @event.ticket_types.none?
+
+      @event.errors.add(:ticket_types, I18n.t('errors.events.must_include_ticket_type')) if @event.ticket_types.none?
+
       require_uk_title
       require_location
     end
@@ -39,7 +41,7 @@ module Events
       ready = @event.event_translations.any? { |translation| translation.locale == 'uk' && translation.title.present? }
       return if ready
 
-      @event.errors.add(:translations, 'uk title is required')
+      @event.errors.add(:translations, I18n.t('errors.events.uk_title_required'))
     end
 
     def require_location
@@ -49,7 +51,7 @@ module Events
       when 'online'
         @event.errors.add(:online_url, :blank) if @event.online_url.blank?
       else
-        @event.errors.add(:location_type, 'must be offline with an address or online with a link')
+        @event.errors.add(:location_type, I18n.t('errors.events.invalid_location_type'))
       end
     end
   end

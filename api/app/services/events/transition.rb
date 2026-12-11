@@ -37,9 +37,9 @@ module Events
     end
 
     def call
-      return deny(:status, 'is not an allowed transition') unless allowed?
-      return deny(:status, 'is not allowed for this user') unless actor_allowed?
-      return deny(:reason, "can't be blank") if reason_required? && @reason.blank?
+      return deny(:status, I18n.t('errors.events.not_allowed_transition')) unless allowed?
+      return deny(:status, I18n.t('errors.events.not_allowed_for_user')) unless actor_allowed?
+      return deny(:reason, I18n.t('errors.events.reason_blank')) if reason_required? && @reason.blank?
 
       apply
       ActiveRecord::Base.transaction do
