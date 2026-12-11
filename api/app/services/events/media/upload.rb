@@ -26,7 +26,7 @@ module Events
       rescue ActiveRecord::RecordInvalid => e
         Failure(e.record)
       rescue ActiveRecord::RecordNotUnique
-        @media.errors.add(:kind, 'already has a banner')
+        @media.errors.add(:kind, I18n.t('errors.event_media.already_has_banner'))
         Failure(@media)
       end
 
@@ -40,14 +40,14 @@ module Events
 
       def reject_file
         if @upload.blank?
-          @media.errors.add(:file, 'must be attached')
+          @media.errors.add(:file, I18n.t('errors.event_media.must_be_attached'))
           return
         end
 
         @media.errors.add(:file, EventMedia.file_too_large_message) if @upload.size > EventMedia::MAX_BYTE_SIZE
         return if EventMedia::CONTENT_TYPES.include?(@upload.content_type)
 
-        @media.errors.add(:file, 'must be JPEG, PNG, or WEBP')
+        @media.errors.add(:file, I18n.t('errors.event_media.invalid_content_type'))
       end
 
       def reject_gallery_overflow

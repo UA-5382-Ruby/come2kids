@@ -33,7 +33,7 @@ module EventReviews
     def ensure_event_ended!
       return if @event.end_at.present? && @event.end_at < Time.current
 
-      raise EventNotEndedError, 'You can only review an event after it has ended'
+      raise EventNotEndedError, I18n.t('errors.event_reviews.event_not_ended')
     end
 
     def ensure_user_has_ticket!
@@ -44,13 +44,13 @@ module EventReviews
       )
       return if has_ticket
 
-      raise TicketRequiredError, 'You must hold a ticket for this event to leave a review'
+      raise TicketRequiredError, I18n.t('errors.event_reviews.ticket_required')
     end
 
     def ensure_not_already_reviewed!
       return unless EventReview.exists?(user: @user, event: @event)
 
-      raise AlreadyReviewedError, 'You have already reviewed this event'
+      raise AlreadyReviewedError, I18n.t('errors.event_reviews.already_reviewed')
     end
   end
 end

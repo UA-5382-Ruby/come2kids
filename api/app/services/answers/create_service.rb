@@ -18,7 +18,7 @@ module Answers
       unless authorized?
         return Failure(Api::ApplicationError.new(
                          code: Api::ErrorCodes::FORBIDDEN,
-                         message: 'You are not allowed to answer this question.'
+                         message: I18n.t('errors.answers.forbidden')
                        ))
       end
 
@@ -29,10 +29,8 @@ module Answers
         Success(answer)
       else
         Failure(Api::ApplicationError.new(
-                  code: Api::ErrorCodes::VALIDATION_FAILED,
-                  message: 'Validation failed.',
-                  details: answer.errors.full_messages
-                ))
+          code: Api::ErrorCodes::VALIDATION_FAILED,
+          message: I18n.t('api_errors.validation_error')))
       end
     end
 

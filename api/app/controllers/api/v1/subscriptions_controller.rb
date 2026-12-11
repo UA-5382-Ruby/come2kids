@@ -55,7 +55,7 @@ module Api
         return relation if value.nil?
 
         model = ::Subscriptions::Create::TARGETS[value.to_s.downcase]
-        invalid_query_parameter(:target_type, 'must be event or organization') unless model
+        invalid_query_parameter(:target_type, I18n.t('subscriptions.errors.invalid_target_type')) unless model
         relation.where(target_type: model.name)
       end
     end

@@ -83,7 +83,7 @@ module Events
       locales = event.event_translations.map(&:locale).compact
       return if locales.uniq.size == locales.size
 
-      event.errors.add(:translations, 'locale must be unique')
+      event.errors.add(:translations, I18n.t('errors.events.duplicate_locale'))
     end
 
     def copy_errors(event, record, prefix)

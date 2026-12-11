@@ -17,7 +17,7 @@ module Questions
       unless authorized?
         return Failure(Api::ApplicationError.new(
                          code: Api::ErrorCodes::FORBIDDEN,
-                         message: 'You are not allowed to hide this question.'
+                         message: I18n.t('errors.questions.hide_forbidden')
                        ))
       end
 

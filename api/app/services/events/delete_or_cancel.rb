@@ -31,7 +31,7 @@ module Events
 
     def cancel
       unless @event.published?
-        @event.errors.add(:status, 'cannot be cancelled unless it is published')
+        @event.errors.add(:status, I18n.t('errors.events.cannot_cancel'))
         return Failure(@event)
       end
 

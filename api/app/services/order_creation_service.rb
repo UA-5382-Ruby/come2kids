@@ -22,14 +22,14 @@ class OrderCreationService
   def call
     unless (@quantity.is_a?(Integer) && @quantity.positive?) ||
            (@quantity.is_a?(String) && @quantity.match?(/\A[0-9]+\z/) && @quantity.to_i.positive?)
-      raise InvalidQuantityError, 'Quantity must be greater than zero'
+      raise InvalidQuantityError, I18n.t('errors.orders.invalid_quantity')
     end
     @quantity = @quantity.to_i
 
     existing_order = find_existing_order
     return existing_order if existing_order
 
-    raise EventNotPublishedError, 'Ticket sales are closed for this event' unless @event.ticket_sales_open?
+    raise EventNotPublishedError, I18n.t('errors.orders.event_not_published') unless @event.ticket_sales_open?
 
     order = reserve_order!
     return order if order.paid?
@@ -45,7 +45,7 @@ class OrderCreationService
 
     order = Order.find_by(idempotency_key: @idempotency_key)
     if order && order.user_id != @user.id
-      raise IdempotencyConflictError, 'Idempotency key is already in use'
+      raise IdempotencyConflictError, I18n.t('errors.orders.idempotency_conflict')
     end
     order
   end
@@ -62,7 +62,7 @@ class OrderCreationService
       ticket_type = @event.ticket_types.lock.find(@ticket_type_id)
 
       if ticket_type.sold_quantity + @quantity > ticket_type.total_quantity
-        raise TicketsSoldOutError, 'Not enough tickets available'
+        raise TicketsSoldOutError, I18n.t('errors.orders.tickets_sold_out')
       end
 
       total_amount = ticket_type.price * @quantity
@@ -97,6 +97,6 @@ class OrderCreationService
 
     Payments::Log.warn(msg: 'order_invoice_failed_releasing', order_id: order.id)
     Orders::ReleaseReservation.call(order: order, status: :failed)
-    raise InvoiceCreationError, 'Unable to create monobank invoice for this order'
+    raise InvoiceCreationError, I18n.t('errors.orders.invoice_creation_failed')
   end
 end

@@ -27,6 +27,58 @@ uk:
       cannot_add_owner: "Власник організації не може бути доданий як менеджер."
       not_a_member: "Цей користувач не є членом організації."
       cannot_remove_owner: "Ви не можете видалити власника організації."
+    answers:
+      forbidden: "Ви не маєте права відповідати на це запитання."
+    event_media:
+      already_has_banner: "вже має банер"
+      must_be_attached: "має бути прикріплено"
+      invalid_content_type: "має бути у форматі JPEG, PNG або WEBP"
+      invalid_order: "повинен містити кожне зображення галереї рівно один раз"
+    event_reviews:
+      ticket_required: "Щоб залишити відгук, ви повинні мати квиток на цю подію"
+      event_not_ended: "Ви можете залишити відгук лише після завершення події"
+      already_reviewed: "Ви вже залишили відгук про цю подію"
+    event_revisions:
+      not_pending: "не в статусі очікування"
+      cannot_remove_ticket_type: "не можна видалити %{name}"
+      already_has_pending: "вже має ревізію, що очікує на розгляд"
+      image_kind_mismatch: "тип не співпадає"
+      must_include_ticket_type: "повинен містити принаймні один тип квитка"
+      invalid_image: "містить зображення, яке не належить до цієї події"
+      end_at_must_be_after_start_at: "має бути пізніше за дату початку"
+      invalid_location_type: "має бути офлайн з адресою або онлайн з посиланням"
+      uk_title_required: "назва українською мовою обов'язкова"
+      invalid_ticket_type_id: "не є типом квитка для цієї події"
+      quantity_below_demand: "менше за кількість уже заброньованих квитків"
+      not_an_event_image: "не є зображенням цієї події"
+    orders:
+      invalid_quantity: "Кількість має бути більшою за нуль."
+      event_not_published: "Продаж квитків на цю подію закрито."
+      idempotency_conflict: "Ключ ідемпотентності вже використовується."
+      tickets_sold_out: "Недостатньо квитків у наявності."
+      invoice_creation_failed: "Не вдалося створити платіжний інвойс для цього замовлення."
+    events:
+      duplicate_locale: "Локаль має бути унікальною"
+      cannot_cancel: "Не може бути скасовано якщо не опубліковано"
+      must_include_ticket_type: "повинен містити принаймні один тип квитка"
+      uk_title_required: "назва українською мовою обов'язкова"
+      invalid_location_type: "має бути офлайн з адресою або онлайн з посиланням"
+      not_allowed_transition: "не є дозволеним переходом"
+      not_allowed_for_user: "не дозволено для цього користувача"
+      reason_blank: "не може бути порожнім"
+      not_found: "подію не знайдено"
+    organization_reviews:
+      already_reviewed: "Ви вже залишили відгук про цю організацію."
+      attendance_required: "Щоб залишити відгук, ви повинні відвідати принаймні одну подію цієї організації."
+    questions:
+      delete_forbidden: "Ви можете видаляти лише свої питання"
+      hide_forbidden: "Вам не дозволено приховати це питання"
+    tickets:
+      qr_token_required: "QR-токен обов'язковий."
+      not_found_for_event: "Квиток для цієї події не знайдено."
+      event_cancelled: "Подію скасовано."
+      ticket_cancelled: "Квиток скасовано."
+      already_used: "Квиток уже було використано."
     not_found: "Не знайдено"
 
   api_errors:
@@ -34,6 +86,8 @@ uk:
     parameter_missing: "Відсутній обов'язковий параметр."
     token_invalid: "Токен недійсний."
     token_used: "Цей токен уже було використано."
+    access_token_expired: "Токен доступу недійсний"
+    access_token_invalid: "Токен доступу невалідний"
 
   auth:
     registered: "Реєстрацію завершено. Ми надіслали лист для підтвердження електронної пошти."

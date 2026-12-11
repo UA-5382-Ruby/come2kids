@@ -35,7 +35,7 @@ module Api
         locale = requested_locale.to_s
         payload = Caching::Store.fetch('events', 'show', params[:id], locale, expires_in: 2.minutes) do
           event = public_scope.find_by(id: params[:id])
-          raise Api::ApplicationError.new(code: Api::ErrorCodes::NOT_FOUND, message: 'Event not found.') if event.nil?
+          raise Api::ApplicationError.new(code: Api::ErrorCodes::NOT_FOUND, message: I18n.t('errors.events.not_found')) if event.nil?
 
           Api::EventBlueprint.render_as_hash(event, view: :detail)
         end

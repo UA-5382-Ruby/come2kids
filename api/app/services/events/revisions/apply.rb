@@ -19,7 +19,7 @@ module Events
       end
 
       def call
-        return deny('is not pending') unless @revision.pending?
+        return deny(I18n.t('errors.event_revisions.not_pending')) unless @revision.pending?
 
         previous_start = @event.start_at
         before = PublicSnapshot.take(@event)
@@ -41,10 +41,6 @@ module Events
 
       private
 
-      # FR-EM-9, FR-SUB-3: after the commit, tell subscribers and ticket holders about a new date, time,
-      # location or price. Other edits (texts, images) send nothing.
-      # Moderation::DecideRevision calls Apply inside its own transaction, so the job waits for the outermost
-      # commit (jobs are not deferred by default here) and is dropped if the moderation decision rolls back.
       def notify_subscribers(changes)
         return if changes.empty?
 
@@ -95,7 +91,7 @@ module Events
       def remove_ticket_type(type)
         return type.destroy! unless TicketDemand.for(type.id).positive?
 
-        @event.errors.add(:ticket_types, "cannot remove #{type.name}")
+        @event.errors.add(:ticket_types, I18n.t('errors.event_revisions.cannot_remove_ticket_type', name: type.name))
         raise ActiveRecord::RecordInvalid, @event
       end
 
