@@ -106,4 +106,4 @@ gem 'active_storage_validations', '~> 4.1'
 
 gem 'aws-sdk-s3', require: false
 
-gem "i18n-tasks", "~> 1.2"
+gem 'i18n-tasks', '~> 1.2'

@@ -32,7 +32,7 @@ module Api
 
     config.i18n.default_locale = :uk
     config.i18n.available_locales = [ :uk, :en ]
-    config.i18n.fallbacks = { en: [:uk] }
+    config.i18n.fallbacks = { en: [ :uk ] }
 
     # Must be set before Active Record loads so Rails does not read
     # credentials.yml.enc for encryption keys (mismatched master.key breaks boot).
