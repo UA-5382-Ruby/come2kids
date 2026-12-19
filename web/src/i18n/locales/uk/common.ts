@@ -37,6 +37,7 @@ export const common = {
   },
   form: {
     optional: 'Необовʼязково',
+    localeTabError: 'Помилка у цій мовній версії',
     charactersLeft: 'Залишилось символів: {{count}}',
     decreaseQuantity: 'Зменшити кількість',
     increaseQuantity: 'Збільшити кількість',

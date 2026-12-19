@@ -1,9 +1,13 @@
-import { useId, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import type { ComponentPropsWithRef } from 'react'
 
 import { cn } from '@/utils'
 
 import { getFieldBorderClasses } from './field-styles'
+
+function normalizeLineEndings(text: string): string {
+  return text.replace(/\r\n?/g, '\n')
+}
 
 export interface TextareaProps extends ComponentPropsWithRef<'textarea'> {
   label?: string
@@ -14,6 +18,7 @@ export interface TextareaProps extends ComponentPropsWithRef<'textarea'> {
 }
 
 export function Textarea({
+  ref,
   id,
   label,
   error,
@@ -34,15 +39,72 @@ export function Textarea({
   const textareaId = id ?? generatedId
   const errorId = `${textareaId}-error`
   const helperId = `${textareaId}-helper`
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   const [uncontrolledValue, setUncontrolledValue] = useState(() =>
     defaultValue !== undefined ? String(defaultValue) : '',
   )
   const isControlled = value !== undefined
-  const currentValue = isControlled ? String(value) : uncontrolledValue
+  const currentValue = normalizeLineEndings(isControlled ? String(value) : uncontrolledValue)
   const isFilled = currentValue.length > 0
   const shouldShowCount = showCount ?? maxLength !== undefined
   const isOverLimit = maxLength !== undefined && currentValue.length > maxLength
+
+  useEffect(() => {
+    if (isControlled) return
+    const form = textareaRef.current?.form
+    if (!form) return
+
+    const handleReset = () => {
+      queueMicrotask(() => {
+        if (textareaRef.current) {
+          setUncontrolledValue(textareaRef.current.value)
+        }
+      })
+    }
+
+    form.addEventListener('reset', handleReset)
+    return () => form.removeEventListener('reset', handleReset)
+  }, [isControlled])
+
+  const setTextareaRef = useCallback(
+    (node: HTMLTextAreaElement | null) => {
+      textareaRef.current = node
+
+      if (!node) {
+        if (typeof ref === 'function') {
+          ref(null)
+        } else if (ref) {
+          ref.current = null
+        }
+        return
+      }
+
+      if (typeof ref === 'function') {
+        const cleanup = ref(node)
+        return () => {
+          textareaRef.current = null
+          if (typeof cleanup === 'function') {
+            cleanup()
+          } else {
+            ref(null)
+          }
+        }
+      }
+
+      if (ref) {
+        ref.current = node
+      }
+
+      return () => {
+        textareaRef.current = null
+        if (ref) {
+          ref.current = null
+        }
+      }
+    },
+    [ref],
+  )
 
   const describedBy =
     [ariaDescribedBy, error ? errorId : helperText ? helperId : undefined]
@@ -63,6 +125,7 @@ export function Textarea({
       )}
 
       <textarea
+        ref={setTextareaRef}
         id={textareaId}
         rows={rows}
         maxLength={maxLength}

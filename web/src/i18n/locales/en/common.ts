@@ -41,6 +41,7 @@ export const common = {
     increaseQuantity: 'Increase quantity',
     uploadDropHere: 'Drag files here or click to browse',
     uploadHint: 'JPEG, PNG, or WEBP up to {{maxMb}} MB',
+    localeTabError: 'This language tab has an error',
     removeFile: 'Remove file',
   },
   pagination: {

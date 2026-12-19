@@ -1,3 +1,4 @@
+import { useId, useRef } from 'react'
 import type { KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -25,6 +26,8 @@ export function LocaleTabs({
   className,
 }: LocaleTabsProps) {
   const { t } = useTranslation()
+  const tablistId = useId()
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
 
   function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     if (disabled) return
@@ -43,53 +46,67 @@ export function LocaleTabs({
     if (nextIndex !== null) {
       event.preventDefault()
       onChange(LOCALES[nextIndex])
+      tabRefs.current[nextIndex]?.focus()
     }
   }
 
   return (
-    <div
-      role="tablist"
-      aria-label={label ?? t('locale.switchLabel')}
-      className={cn(
-        'inline-flex items-center rounded-full bg-surface-subtle p-1',
-        disabled && 'opacity-60',
-        className,
-      )}
-    >
-      {LOCALES.map((locale, index) => {
-        const isSelected = locale === value
-        const hasError = Boolean(errors?.[locale])
+    <>
+      <div
+        role="tablist"
+        aria-label={label ?? t('locale.switchLabel')}
+        className={cn(
+          'inline-flex items-center rounded-full bg-surface-subtle p-1',
+          disabled && 'opacity-60',
+          className,
+        )}
+      >
+        {LOCALES.map((locale, index) => {
+          const isSelected = locale === value
+          const hasError = Boolean(errors?.[locale])
+          const errorId = `${tablistId}-${locale}-error`
 
-        return (
-          <button
-            key={locale}
-            type="button"
-            role="tab"
-            aria-selected={isSelected}
-            tabIndex={isSelected ? 0 : -1}
-            disabled={disabled}
-            onClick={() => onChange(locale)}
-            onKeyDown={(event) => handleKeyDown(event, index)}
-            className={cn(
-              'inline-flex items-center gap-2 rounded-full border-2 px-5 py-2 text-base font-semibold leading-[1.4] transition-colors',
-              'focus-visible:shadow-focus-ring focus-visible:outline-none',
-              disabled ? 'cursor-not-allowed' : 'cursor-pointer',
-              isSelected
-                ? 'border-ink-900 bg-surface text-ink-900'
-                : 'border-transparent bg-transparent text-ink-600 hover:text-ink-900',
-            )}
-          >
-            <span>{t(`locale.${locale}`)}</span>
-            {hasError && (
-              <span
-                data-testid={`locale-tab-error-${locale}`}
-                aria-hidden="true"
-                className="h-2 w-2 shrink-0 rounded-full bg-danger"
-              />
-            )}
-          </button>
-        )
-      })}
-    </div>
+          return (
+            <button
+              key={locale}
+              ref={(node) => {
+                tabRefs.current[index] = node
+              }}
+              type="button"
+              role="tab"
+              aria-selected={isSelected}
+              aria-describedby={hasError ? errorId : undefined}
+              tabIndex={isSelected ? 0 : -1}
+              disabled={disabled}
+              onClick={() => onChange(locale)}
+              onKeyDown={(event) => handleKeyDown(event, index)}
+              className={cn(
+                'inline-flex items-center gap-2 rounded-full border-2 px-5 py-2 text-base font-semibold leading-[1.4] transition-colors',
+                'focus-visible:shadow-focus-ring focus-visible:outline-none',
+                disabled ? 'cursor-not-allowed' : 'cursor-pointer',
+                isSelected
+                  ? 'border-ink-900 bg-surface text-ink-900'
+                  : 'border-transparent bg-transparent text-ink-600 hover:text-ink-900',
+              )}
+            >
+              <span>{t(`locale.${locale}`)}</span>
+              {hasError && (
+                <span
+                  data-testid={`locale-tab-error-${locale}`}
+                  aria-hidden="true"
+                  className="h-2 w-2 shrink-0 rounded-full bg-danger"
+                />
+              )}
+            </button>
+          )
+        })}
+      </div>
+
+      {LOCALES.filter((locale) => errors?.[locale]).map((locale) => (
+        <span key={locale} id={`${tablistId}-${locale}-error`} className="sr-only">
+          {t('form.localeTabError')}
+        </span>
+      ))}
+    </>
   )
 }

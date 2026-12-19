@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { UploadDropzone } from '@/components'
+import { i18n } from '@/i18n'
 
 function createFile(name: string, type: string, sizeBytes: number): File {
   const file = new File(['x'], name, { type })
@@ -8,6 +9,12 @@ function createFile(name: string, type: string, sizeBytes: number): File {
 }
 
 describe('UploadDropzone', () => {
+  afterEach(async () => {
+    await act(async () => {
+      await i18n.changeLanguage('uk')
+    })
+  })
+
   it('accepts valid JPEG/PNG/WEBP files under 5 MB', () => {
     const handleChange = jest.fn()
     render(<UploadDropzone label="Галерея" files={[]} onFilesChange={handleChange} />)
@@ -70,5 +77,41 @@ describe('UploadDropzone', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Видалити файл: one.png' }))
     expect(handleChange).toHaveBeenCalledWith([])
+  })
+
+  it('removes the hidden file input from sequential keyboard navigation', () => {
+    render(<UploadDropzone label="Галерея" files={[]} onFilesChange={() => {}} />)
+
+    const input = screen.getByLabelText('Галерея')
+    expect(input).toHaveAttribute('tabindex', '-1')
+  })
+
+  it('re-translates the validation error when locale changes', async () => {
+    render(<UploadDropzone label="Галерея" files={[]} onFilesChange={() => {}} />)
+
+    const input = screen.getByLabelText('Галерея') as HTMLInputElement
+    const pdf = createFile('doc.pdf', 'application/pdf', 1000)
+
+    fireEvent.change(input, { target: { files: [pdf] } })
+
+    const ukMessage = i18n.t('fileType', {
+      ns: 'validation',
+      formats: 'JPEG, PNG, WEBP',
+      lng: 'uk',
+    })
+    const enMessage = i18n.t('fileType', {
+      ns: 'validation',
+      formats: 'JPEG, PNG, WEBP',
+      lng: 'en',
+    })
+
+    expect(screen.getByRole('alert')).toHaveTextContent(ukMessage)
+
+    await act(async () => {
+      await i18n.changeLanguage('en')
+    })
+
+    expect(screen.getByRole('alert')).toHaveTextContent(enMessage)
+    expect(ukMessage).not.toBe(enMessage)
   })
 })
