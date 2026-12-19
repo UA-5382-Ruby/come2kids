@@ -1,0 +1,16 @@
+export const validation = {
+  required: 'This field is required',
+  email: 'Enter a valid email address',
+  phone: 'Enter a valid phone number',
+  passwordMin: 'Password must be at least {{min}} characters',
+  passwordMismatch: 'Passwords do not match',
+  minLength: 'Minimum length is {{min}} characters',
+  maxLength: 'Maximum length is {{max}} characters',
+  minValue: 'Minimum value is {{min}}',
+  maxValue: 'Maximum value is {{max}}',
+  invalidUrl: 'Enter a valid URL',
+  fileType: 'Only {{formats}} files are supported',
+  fileSize: 'Maximum file size is {{maxMb}} MB',
+  maxFiles: 'You can upload up to {{max}} files',
+  serverError: 'Server error. Please try again later.',
+} as const

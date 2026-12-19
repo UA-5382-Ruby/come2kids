@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import { cn } from '@/utils'
 
-import { EyeIcon, EyeOffIcon, LockIcon } from './icons'
+import { EyeIcon, EyeOffIcon, LockIcon } from '../ui/icons'
 import { Input } from './input'
 import type { InputProps } from './input'
 

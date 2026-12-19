@@ -3,7 +3,7 @@ import type { ComponentPropsWithRef } from 'react'
 
 import { cn } from '@/utils'
 
-import { ChevronDownIcon } from './icons'
+import { ChevronDownIcon } from '../ui/icons'
 
 export interface SelectOption {
   value: string

@@ -1,36 +1,31 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
+import { normalizeLocale, readStoredLocale, storeLocale } from '@/i18n'
 import type { PreferredLocale } from '@/types'
 
-const LOCALE_STORAGE_KEY = 'locale'
-const DEFAULT_LOCALE: PreferredLocale = 'uk'
-
-function readStoredLocale(): PreferredLocale {
-  try {
-    return localStorage.getItem(LOCALE_STORAGE_KEY) === 'en' ? 'en' : DEFAULT_LOCALE
-  } catch {
-    return DEFAULT_LOCALE
-  }
-}
-
-function storeLocale(locale: PreferredLocale): void {
-  try {
-    localStorage.setItem(LOCALE_STORAGE_KEY, locale)
-  } catch {
-    return
-  }
-}
-
 export function useLocale() {
-  const [locale, setLocaleState] = useState<PreferredLocale>(readStoredLocale)
+  const { i18n } = useTranslation()
+  const locale = normalizeLocale(i18n.resolvedLanguage ?? i18n.language)
+
+  useEffect(() => {
+    const stored = readStoredLocale()
+    if (normalizeLocale(i18n.resolvedLanguage ?? i18n.language) !== stored) {
+      void i18n.changeLanguage(stored)
+    }
+  }, [i18n])
 
   useEffect(() => {
     document.documentElement.lang = locale
   }, [locale])
 
-  const setLocale = useCallback((next: PreferredLocale) => {
-    storeLocale(next)
-    setLocaleState(next)
-  }, [])
+  const setLocale = useCallback(
+    (next: PreferredLocale) => {
+      storeLocale(next)
+      document.documentElement.lang = next
+      void i18n.changeLanguage(next)
+    },
+    [i18n],
+  )
 
   return { locale, setLocale }
 }
