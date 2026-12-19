@@ -37,6 +37,7 @@ export const common = {
   form: {
     optional: 'Optional',
     charactersLeft: 'Characters left: {{count}}',
+    uploadHintWithFormats: '{{formats}} up to {{maxMb}} MB',
     decreaseQuantity: 'Decrease quantity',
     increaseQuantity: 'Increase quantity',
     uploadDropHere: 'Drag files here or click to browse',

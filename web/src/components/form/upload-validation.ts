@@ -20,7 +20,7 @@ export interface ValidateUploadFilesResult {
   error: UploadValidationError | null
 }
 
-function formatMimeLabels(types: readonly string[]): string {
+export function formatMimeLabels(types: readonly string[]): string {
   return types
     .map((type) => {
       const subtype = type.split('/')[1] ?? type

@@ -41,6 +41,7 @@ export const common = {
     charactersLeft: 'Залишилось символів: {{count}}',
     decreaseQuantity: 'Зменшити кількість',
     increaseQuantity: 'Збільшити кількість',
+    uploadHintWithFormats: '{{formats}} до {{maxMb}} МБ',
     uploadDropHere: 'Перетягніть файли сюди або натисніть для вибору',
     uploadHint: 'JPEG, PNG або WEBP до {{maxMb}} МБ',
     removeFile: 'Видалити файл',

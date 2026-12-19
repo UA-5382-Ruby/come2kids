@@ -86,6 +86,20 @@ describe('UploadDropzone', () => {
     expect(input).toHaveAttribute('tabindex', '-1')
   })
 
+  it('matches the default hint to custom acceptedTypes', () => {
+    render(
+      <UploadDropzone
+        label="Документ"
+        files={[]}
+        acceptedTypes={['application/pdf']}
+        maxSizeMb={10}
+        onFilesChange={() => {}}
+      />,
+    )
+
+    expect(screen.getByText('PDF до 10 МБ')).toBeInTheDocument()
+  })
+
   it('re-translates the validation error when locale changes', async () => {
     render(<UploadDropzone label="Галерея" files={[]} onFilesChange={() => {}} />)
 

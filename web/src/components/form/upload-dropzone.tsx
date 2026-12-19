@@ -10,6 +10,7 @@ import {
   DEFAULT_ACCEPTED_IMAGE_TYPES,
   DEFAULT_MAX_FILES,
   DEFAULT_MAX_FILE_SIZE_MB,
+  formatMimeLabels,
   validateUploadFiles,
 } from './upload-validation'
 import type { UploadValidationError } from './upload-validation'
@@ -120,6 +121,17 @@ export function UploadDropzone({
     onFilesChange(files.filter((_, index) => index !== indexToRemove))
   }
 
+  const isDefaultAcceptedTypes =
+    acceptedTypes.length === DEFAULT_ACCEPTED_IMAGE_TYPES.length &&
+    DEFAULT_ACCEPTED_IMAGE_TYPES.every((type) => acceptedTypes.includes(type))
+
+  const defaultHint = isDefaultAcceptedTypes
+    ? t('form.uploadHint', { maxMb: maxSizeMb })
+    : t('form.uploadHintWithFormats', {
+        formats: formatMimeLabels(acceptedTypes),
+        maxMb: maxSizeMb,
+      })
+
   return (
     <div className={cn('flex flex-col gap-2', className)}>
       {label && (
@@ -176,9 +188,7 @@ export function UploadDropzone({
           {t('form.uploadDropHere')}
         </p>
 
-        <p className="text-xs text-ink-600">
-          {helperText ?? t('form.uploadHint', { maxMb: maxSizeMb })}
-        </p>
+        <p className="text-xs text-ink-600">{helperText ?? defaultHint}</p>
       </div>
 
       {displayedError && (
