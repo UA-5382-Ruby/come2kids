@@ -97,6 +97,15 @@ services:
       mongo:
         condition: service_healthy
 
+  web:
+    build:
+      context: ./web
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      - api
+
   sidekiq:
     build:
       context: ./api

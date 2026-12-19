@@ -1,0 +1,11 @@
+node_modules
+dist
+coverage
+test-results
+playwright-report
+e2e
+.git
+*.log
+# Local env files must not leak into the image build (Vite loadEnv reads them).
+.env*
+!.env.example

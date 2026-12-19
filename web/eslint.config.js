@@ -8,7 +8,7 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 
 export default defineConfig([
-  globalIgnores(['dist', 'coverage', 'node_modules']),
+  globalIgnores(['dist', 'coverage', 'node_modules', 'test-results', 'playwright-report']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
@@ -28,7 +28,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['*.config.{js,cjs,ts}', 'vite.config.ts'],
+    files: ['*.config.{js,cjs,ts}', 'vite.config.ts', 'e2e/**/*.ts'],
     languageOptions: {
       globals: globals.node,
     },

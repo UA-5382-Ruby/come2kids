@@ -23,6 +23,7 @@ export default defineConfig(({ mode }) => {
       proxy: {
         '/api': { target: backendUrl, changeOrigin: true },
         '/up': { target: backendUrl, changeOrigin: true },
+        '/rails': { target: backendUrl, changeOrigin: true },
       },
     },
   }
