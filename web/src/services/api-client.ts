@@ -62,6 +62,17 @@ apiClient.interceptors.response.use(
   },
 )
 
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error: AxiosError<ApiError>) => {
+    if (error.response?.status === 401) {
+      localStorage.removeItem('come2kids_access_token')
+      window.dispatchEvent(new CustomEvent('auth:logout'))
+    }
+    return Promise.reject(error)
+  },
+)
+
 export async function apiRequest<T>(path: string, config?: AxiosRequestConfig): Promise<T> {
   const response = await apiClient.request<T>({ ...config, url: path })
   if (response.status === 204) return undefined as T

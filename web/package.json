@@ -20,9 +20,12 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
-    "check": "npm run format && npm run lint && npm run format:check && npm run test"
+    "check": "npm run format && npm run lint && npm run format:check && npm run test",
+    "api:types": "node scripts/generate-api-types.mjs",
+    "api:types:check": "node scripts/generate-api-types.mjs && tsc --noEmit src/api/generated/schema.ts"
   },
   "dependencies": {
+    "@tanstack/react-query": "^5.108.9",
     "axios": "^1.22.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -52,13 +55,14 @@
     "jest": "^30.4.2",
     "jest-environment-jsdom": "^30.5.2",
     "lint-staged": "^17.7.0",
+    "openapi-typescript": "^7.4.4",
     "prettier": "^3.10.2",
     "stylelint": "^18.2.0",
     "stylelint-config-standard": "^41.1.0",
     "stylelint-config-tailwindcss": "^1.0.1",
     "tailwindcss": "^4.3.5",
     "ts-jest": "^29.4.15",
-    "typescript": "~6.0.3",
+    "typescript": "^5.6.3",
     "typescript-eslint": "^8.75.0",
     "vite": "^8.4.0"
   }
