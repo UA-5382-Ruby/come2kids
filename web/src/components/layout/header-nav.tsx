@@ -1,19 +1,23 @@
 import { NavLink } from 'react-router-dom'
 import { cn } from '@/utils'
 
-const NAV_LINKS = [
-  { label: 'Події', href: '/events' },
-  { label: 'Організації', href: '/organizations' },
-  { label: 'Q&A', href: '/faq' },
-]
+export interface HeaderNavItem {
+  label: string
+  href: string
+}
 
-export function HeaderNav() {
+export interface HeaderNavProps {
+  items: HeaderNavItem[]
+  ariaLabel: string
+}
+
+export function HeaderNav({ items, ariaLabel }: HeaderNavProps) {
   return (
-    <nav aria-label="Головна навігація" className="flex items-center gap-8">
-      {NAV_LINKS.map((link) => (
+    <nav aria-label={ariaLabel} className="flex items-center gap-8">
+      {items.map((item) => (
         <NavLink
-          key={link.href}
-          to={link.href}
+          key={item.href}
+          to={item.href}
           className={({ isActive }) =>
             cn(
               'relative text-base font-semibold leading-[1.4] focus-visible:rounded-sm focus-visible:shadow-focus-ring',
@@ -23,9 +27,9 @@ export function HeaderNav() {
         >
           {({ isActive }) => (
             <>
-              {link.label}
+              {item.label}
               {isActive && (
-                <span className="absolute -bottom-1.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-brand" />
+                <span className="absolute -bottom-1.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-accent" />
               )}
             </>
           )}

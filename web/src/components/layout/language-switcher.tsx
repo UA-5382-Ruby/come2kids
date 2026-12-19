@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
+import { ChevronDown } from 'lucide-react'
 import { cn, useLocale } from '@/utils'
 import type { PreferredLocale } from '@/types'
 
 const LOCALES: PreferredLocale[] = ['uk', 'en']
 
 const MENU_ITEM_CLASS =
-  'block w-full px-4 py-2 text-left text-sm font-semibold text-ink-900 hover:bg-brand-subtle hover:text-brand focus-visible:shadow-focus-ring'
+  'block w-full px-4 py-2 text-left text-sm font-semibold hover:bg-brand-subtle hover:text-brand focus-visible:shadow-focus-ring'
 
-export function LocaleMenu() {
+export function LanguageSwitcher() {
   const { locale, setLocale } = useLocale()
   const [isOpen, setIsOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -51,19 +52,13 @@ export function LocaleMenu() {
         aria-expanded={isOpen}
         aria-haspopup="menu"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="flex items-center gap-1 rounded-full px-2 py-1 text-sm font-semibold text-ink-900 hover:text-brand focus-visible:shadow-focus-ring"
+        className={cn(
+          'flex items-center gap-1 rounded-full px-2 py-1 text-sm font-semibold hover:text-brand focus-visible:shadow-focus-ring',
+          isOpen ? 'text-brand' : 'text-ink-900',
+        )}
       >
         {locale}
-        <svg aria-hidden="true" viewBox="0 0 12 12" className="h-3 w-3">
-          <path
-            d="M2.5 4.5 6 8l3.5-3.5"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+        <ChevronDown size={16} strokeWidth={2} aria-hidden="true" />
       </button>
       {isOpen && (
         <div
@@ -76,7 +71,7 @@ export function LocaleMenu() {
               type="button"
               role="menuitem"
               onClick={() => handleSelect(value)}
-              className={cn(MENU_ITEM_CLASS, value === locale && 'text-brand')}
+              className={cn(MENU_ITEM_CLASS, value === locale ? 'text-brand' : 'text-ink-900')}
             >
               {value}
             </button>

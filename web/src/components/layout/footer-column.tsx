@@ -1,8 +1,18 @@
 import { NavLink } from 'react-router-dom'
 
-interface FooterColumnProps {
+export interface FooterLink {
+  label: string
+  href: string
+}
+
+export interface FooterSection {
   title: string
-  links: { label: string; href: string }[]
+  links: FooterLink[]
+}
+
+export interface FooterColumnProps {
+  title: string
+  links: FooterLink[]
 }
 
 export function FooterColumn({ title, links }: FooterColumnProps) {

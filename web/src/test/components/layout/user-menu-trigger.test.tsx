@@ -1,64 +1,37 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { UserMenu } from '@/components'
-import { useAuth } from '@/context'
-import type { AuthUser } from '@/types'
+import { MemoryRouter } from 'react-router-dom'
+import { UserMenuTrigger } from '@/components'
+import type { UserMenuItem } from '@/components'
 
-jest.mock('@/context', () => ({
-  useAuth: jest.fn(),
-}))
+const onSelectLogout = jest.fn()
 
-const logout = jest.fn()
+const items: UserMenuItem[] = [
+  { key: 'profile', label: 'Профіль', href: '/profile' },
+  { key: 'tickets', label: 'Мої квитки', href: '/tickets' },
+  { key: 'logout', label: 'Вийти', onSelect: onSelectLogout },
+]
 
-const user: AuthUser = {
-  id: 1,
-  email: 'olena@example.com',
-  platform_role: 'user',
-  first_name: 'Олена',
-  last_name: 'Шевченко',
-}
-
-function mockAuth(nextUser: AuthUser | null) {
-  jest.mocked(useAuth).mockReturnValue({
-    user: nextUser,
-    isLoading: false,
-    sessionError: null,
-    login: jest.fn(),
-    logout,
-    retrySession: jest.fn(),
-  })
-}
-
-function renderMenu() {
+function renderTrigger() {
   return render(
-    <MemoryRouter initialEntries={['/profile']}>
-      <Routes>
-        <Route path="/" element={<div>Головна сторінка</div>} />
-        <Route path="*" element={<UserMenu />} />
-      </Routes>
+    <MemoryRouter>
+      <UserMenuTrigger name="Олена" initials="ОШ" items={items} />
     </MemoryRouter>,
   )
 }
 
-describe('UserMenu', () => {
-  beforeEach(() => {
-    localStorage.clear()
-    mockAuth(user)
-  })
-
+describe('UserMenuTrigger', () => {
   it('renders the chip with initials, name and collapsed state', () => {
-    renderMenu()
+    renderTrigger()
 
     const chip = screen.getByRole('button', { name: /Олена/ })
-
     expect(screen.getByText('ОШ')).toBeInTheDocument()
     expect(chip).toHaveAttribute('aria-expanded', 'false')
     expect(chip).toHaveAttribute('aria-haspopup', 'menu')
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
   })
 
-  it('opens the menu with profile, tickets and logout items', () => {
-    renderMenu()
+  it('opens the menu with the items from props', () => {
+    renderTrigger()
 
     fireEvent.click(screen.getByRole('button', { name: /Олена/ }))
 
@@ -70,7 +43,7 @@ describe('UserMenu', () => {
   })
 
   it('closes on Escape and returns focus to the chip', () => {
-    renderMenu()
+    renderTrigger()
     const chip = screen.getByRole('button', { name: /Олена/ })
     fireEvent.click(chip)
 
@@ -82,7 +55,7 @@ describe('UserMenu', () => {
   })
 
   it('closes on outside click', () => {
-    renderMenu()
+    renderTrigger()
     fireEvent.click(screen.getByRole('button', { name: /Олена/ }))
 
     fireEvent.mouseDown(document.body)
@@ -90,21 +63,32 @@ describe('UserMenu', () => {
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
   })
 
-  it('calls logout and navigates home on Вийти', () => {
-    renderMenu()
+  it('calls onSelect and closes the menu for action items', () => {
+    renderTrigger()
     fireEvent.click(screen.getByRole('button', { name: /Олена/ }))
 
     fireEvent.click(screen.getByRole('menuitem', { name: 'Вийти' }))
 
-    expect(logout).toHaveBeenCalled()
-    expect(screen.getByText('Головна сторінка')).toBeInTheDocument()
+    expect(onSelectLogout).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
   })
 
-  it('falls back to the email initial when names are missing', () => {
-    mockAuth({ id: 2, email: 'ivan@example.com', platform_role: 'user' })
-    renderMenu()
+  it('closes the menu when a link item is clicked', () => {
+    renderTrigger()
+    fireEvent.click(screen.getByRole('button', { name: /Олена/ }))
 
-    expect(screen.getByText('I')).toBeInTheDocument()
-    expect(screen.getByText('ivan@example.com')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Профіль' }))
+
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+
+  it('shows the open state on the chip', () => {
+    renderTrigger()
+    const chip = screen.getByRole('button', { name: /Олена/ })
+    expect(chip).toHaveClass('border-ink-200')
+
+    fireEvent.click(chip)
+
+    expect(screen.getByRole('button', { name: /Олена/ })).toHaveClass('border-brand')
   })
 })

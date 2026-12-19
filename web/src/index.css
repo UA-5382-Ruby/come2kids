@@ -54,6 +54,7 @@
   /* Typography */
   --font-sans: 'Nunito', ui-sans-serif, system-ui, sans-serif;
   --font-heading: 'Rubik', ui-sans-serif, system-ui, sans-serif;
+  --font-logo: 'Caveat', cursive;
 
   /* Layout */
   --container-content: 75rem;
