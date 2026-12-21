@@ -208,7 +208,9 @@ describe('LoginPage', () => {
 
     expect(await screen.findByText('Підтвердіть email')).toBeInTheDocument()
     expect(
-      screen.getByText('Ми надіслали лист на olena@gmail.com. Перейдіть за посиланням у ньому.'),
+      screen.getByText(
+        'Ваш email olena@gmail.com ще не підтверджено. Перейдіть за посиланням у надісланому листі або надішліть новий.',
+      ),
     ).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Надіслати лист ще раз' }))
@@ -342,7 +344,7 @@ describe('LoginPage', () => {
 
     expect(
       await screen.findByText(
-        'Ми надіслали лист на second@example.com. Перейдіть за посиланням у ньому.',
+        'Ваш email second@example.com ще не підтверджено. Перейдіть за посиланням у надісланому листі або надішліть новий.',
       ),
     ).toBeInTheDocument()
 

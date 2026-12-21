@@ -19,7 +19,7 @@ export const auth = {
       checkPassword: 'Check your password',
       emailNotConfirmedTitle: 'Confirm your email',
       emailNotConfirmedDescription:
-        'We sent an email to {{email}}. Follow the link inside to confirm your account.',
+        "Your email {{email}} isn't confirmed yet. Follow the link in the email we sent you, or request a new one.",
       resendConfirmation: 'Resend email',
       resendingConfirmation: 'Sending...',
       resendCooldown: 'Resend again in {{seconds}}s',

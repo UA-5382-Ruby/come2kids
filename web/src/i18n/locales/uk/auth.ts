@@ -4,7 +4,7 @@ export const auth = {
     title: 'Вхід',
     subtitle: 'Раді бачити вас знову!',
     emailLabel: 'Email',
-    emailPlaceholder: 'olena@gmail.com',
+    emailPlaceholder: 'olena@example.com',
     passwordLabel: 'Пароль',
     showPassword: 'Показати пароль',
     hidePassword: 'Сховати пароль',
@@ -19,7 +19,7 @@ export const auth = {
       checkPassword: 'Перевірте пароль',
       emailNotConfirmedTitle: 'Підтвердіть email',
       emailNotConfirmedDescription:
-        'Ми надіслали лист на {{email}}. Перейдіть за посиланням у ньому.',
+        'Ваш email {{email}} ще не підтверджено. Перейдіть за посиланням у надісланому листі або надішліть новий.',
       resendConfirmation: 'Надіслати лист ще раз',
       resendingConfirmation: 'Надсилаємо...',
       resendCooldown: 'Надіслати повторно через {{seconds}} с',
