@@ -568,3 +568,83 @@ export const catalogStrings: LocaleMap<{
     },
   },
 }
+
+export const checkInStrings: LocaleMap<{
+  eyebrow: string
+  title: string
+  scanTitle: string
+  manualLabel: string
+  manualSubmit: string
+  cameraError: string
+  cameraHint: string
+  manualHint: string
+  qrAlt: string
+  placeholderTitle: string
+  placeholderText: string
+  successTitle: string
+  usedTitle: string
+  usedAt: (time: string) => string
+  notFoundTitle: string
+  notFoundText: string
+  cancelledTitle: string
+  cancelledText: string
+  counterLabel: string
+  loadFailed: string
+  checkFailed: string
+  retry: string
+  noOrganizationTitle: string
+  noOrganizationText: string
+}> = {
+  uk: {
+    eyebrow: 'CHECK-IN',
+    title: 'Вхід на подію',
+    scanTitle: 'Сканування квитків',
+    manualLabel: 'Код квитка',
+    manualSubmit: 'Перевірити квиток',
+    cameraError: 'Немає доступу до камери. Введіть код квитка вручну.',
+    cameraHint: 'Наведіть камеру на QR-код квитка',
+    manualHint: 'або введіть код вручну',
+    qrAlt: 'QR-код квитка',
+    placeholderTitle: 'Результат перевірки з’явиться тут',
+    placeholderText: 'Відскануйте QR-код або введіть код квитка',
+    successTitle: 'Вхід дозволено',
+    usedTitle: 'Квиток уже використано',
+    usedAt: (time) => `Відмічено сьогодні о ${time}`,
+    notFoundTitle: 'Квиток не знайдено',
+    notFoundText: 'Перевірте код і спробуйте ще раз',
+    cancelledTitle: 'Квиток скасовано',
+    cancelledText: 'Подію або квиток скасовано, вхід неможливий',
+    counterLabel: 'Відмічено на вході',
+    loadFailed: 'Не вдалося завантажити дані',
+    checkFailed: 'Не вдалося перевірити квиток',
+    retry: 'Спробувати ще раз',
+    noOrganizationTitle: 'Організації ще немає',
+    noOrganizationText: 'Створіть організацію або попросіть власника додати вас менеджером.',
+  },
+  en: {
+    eyebrow: 'CHECK-IN',
+    title: 'Event check-in',
+    scanTitle: 'Ticket scanning',
+    manualLabel: 'Ticket code',
+    manualSubmit: 'Check ticket',
+    cameraError: 'Camera unavailable. Enter the ticket code manually.',
+    cameraHint: 'Point the camera at the ticket QR code',
+    manualHint: 'or enter the code manually',
+    qrAlt: 'Ticket QR code',
+    placeholderTitle: 'The check result will appear here',
+    placeholderText: 'Scan the QR code or enter the ticket code',
+    successTitle: 'Entry allowed',
+    usedTitle: 'Ticket already used',
+    usedAt: (time) => `Checked in today at ${time}`,
+    notFoundTitle: 'Ticket not found',
+    notFoundText: 'Check the code and try again',
+    cancelledTitle: 'Ticket cancelled',
+    cancelledText: 'The event or ticket is cancelled, entry is not possible',
+    counterLabel: 'Checked in at the entrance',
+    loadFailed: 'Could not load data',
+    checkFailed: 'Could not check the ticket',
+    retry: 'Try again',
+    noOrganizationTitle: 'No organization yet',
+    noOrganizationText: 'Create an organization or ask its owner to add you as a manager.',
+  },
+}
