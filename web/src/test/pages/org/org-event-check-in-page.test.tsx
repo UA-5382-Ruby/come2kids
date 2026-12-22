@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import {
@@ -19,6 +19,17 @@ jest.mock('@zxing/browser', () => ({
   })),
 }))
 
+const createObjectURLMock = jest.fn(() => 'blob:ticket-pdf')
+const revokeObjectURLMock = jest.fn()
+Object.assign(URL, { createObjectURL: createObjectURLMock, revokeObjectURL: revokeObjectURLMock })
+
+const clickedAnchors: HTMLAnchorElement[] = []
+jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+  this: HTMLAnchorElement,
+) {
+  clickedAnchors.push(this)
+})
+
 const membership = {
   role: 'owner',
   organization: { id: 3, slug: 'sonechko', status: 'approved', name: 'Сонечко', logo_url: null },
@@ -27,6 +38,8 @@ const membership = {
 const eventTitle = 'Театр тіней «Світло»'
 const statisticsUrl = '/api/v1/organizations/3/events/7/check_in_statistics'
 const checkInsUrl = '/api/v1/organizations/3/events/7/check_ins'
+const eventTicketsUrl = '/api/v1/organizations/3/events/7/tickets'
+const lastTicketPdfUrl = '/api/v1/tickets/100/pdf'
 
 interface Reply {
   status: number
@@ -91,6 +104,7 @@ function makeRoutes(): Record<string, (config: InternalAxiosRequestConfig) => Re
         201,
       )
     },
+    [`GET ${lastTicketPdfUrl}`]: () => json(new Blob(['pdf'], { type: 'application/pdf' })),
   }
 }
 
@@ -152,6 +166,9 @@ describe('OrgEventCheckInPage', () => {
 
   beforeEach(async () => {
     seen.length = 0
+    clickedAnchors.length = 0
+    createObjectURLMock.mockClear()
+    revokeObjectURLMock.mockClear()
     checkedIn = 48
     localStorage.clear()
     routes = makeRoutes()
@@ -290,5 +307,72 @@ describe('OrgEventCheckInPage', () => {
 
     expect(await screen.findByText('Організації ще немає')).toBeInTheDocument()
     expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
+  })
+
+  it('renders the temporary PDF block with a temp badge under the counter', async () => {
+    renderPage()
+    await screen.findByRole('heading', { level: 1, name: 'Вхід на подію' })
+
+    expect(await screen.findByText('PDF-квиток (тимчасово)')).toBeInTheDocument()
+    expect(screen.getByText('temp')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Завантажити PDF' })).toBeInTheDocument()
+  })
+
+  it('disables the PDF button and shows a hint until a check-in succeeds', async () => {
+    renderPage()
+    await screen.findByRole('heading', { level: 1, name: 'Вхід на подію' })
+    await screen.findByText('48 / 60')
+
+    expect(screen.getByRole('button', { name: 'Завантажити PDF' })).toBeDisabled()
+    expect(screen.getByText('Доступно після успішної перевірки квитка')).toBeInTheDocument()
+    expect(seen.some((item) => item.url === eventTicketsUrl)).toBe(false)
+  })
+
+  it('downloads the PDF of the last checked ticket', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByRole('heading', { level: 1, name: 'Вхід на подію' })
+    await submitCode('QR-TOKEN-1')
+    await screen.findByText('49 / 60')
+
+    const button = screen.getByRole('button', { name: 'Завантажити PDF' })
+    expect(button).toBeEnabled()
+    expect(screen.queryByText('Доступно після успішної перевірки квитка')).not.toBeInTheDocument()
+
+    await user.click(button)
+
+    await waitFor(() => expect(createObjectURLMock).toHaveBeenCalledTimes(1))
+    expect(createObjectURLMock).toHaveBeenCalledWith(expect.any(Blob))
+    const anchor = clickedAnchors.find((item) => item.download === 'ticket-QR-TOKEN-1.pdf')
+    expect(anchor).toBeDefined()
+    expect(anchor?.getAttribute('href')).toBe('blob:ticket-pdf')
+    expect(revokeObjectURLMock).toHaveBeenCalledWith('blob:ticket-pdf')
+    expect(seen.some((item) => item.url === eventTicketsUrl)).toBe(false)
+  })
+
+  it('shows a danger alert with retry when the PDF request is forbidden and recovers', async () => {
+    let calls = 0
+    routes[`GET ${lastTicketPdfUrl}`] = () => {
+      calls += 1
+      return calls === 1
+        ? { status: 403, data: { code: 'FORBIDDEN', message: 'Доступ заборонено' } }
+        : json(new Blob(['pdf'], { type: 'application/pdf' }))
+    }
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByRole('heading', { level: 1, name: 'Вхід на подію' })
+    await submitCode('QR-TOKEN-1')
+    await screen.findByText('49 / 60')
+
+    await user.click(screen.getByRole('button', { name: 'Завантажити PDF' }))
+
+    expect(await screen.findByText('Не вдалося завантажити PDF')).toBeInTheDocument()
+    expect(screen.getByText('Доступ заборонено')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Спробувати ще раз' }))
+
+    await waitFor(() => expect(createObjectURLMock).toHaveBeenCalledTimes(1))
+    expect(screen.queryByText('Не вдалося завантажити PDF')).not.toBeInTheDocument()
+    expect(clickedAnchors.some((item) => item.download === 'ticket-QR-TOKEN-1.pdf')).toBe(true)
   })
 })

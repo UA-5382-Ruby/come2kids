@@ -2,6 +2,7 @@ import {
   AlertTriangle,
   Building,
   CheckCircle2,
+  Download,
   HelpCircle,
   ScanLine,
   XCircle,
@@ -178,6 +179,10 @@ function CheckInWorkspace({ organizationId, eventId }: CheckInWorkspaceProps) {
   const [manualCode, setManualCode] = useState('')
   const busyRef = useRef(false)
   const lastTokenRef = useRef('')
+  const [lastTicket, setLastTicket] = useState<{ id: number; code: string } | null>(null)
+  const [pdfBusy, setPdfBusy] = useState(false)
+  const [pdfFailed, setPdfFailed] = useState(false)
+  const [pdfMessage, setPdfMessage] = useState<string | undefined>(undefined)
 
   const check = useCallback(
     async (token: string) => {
@@ -187,6 +192,7 @@ function CheckInWorkspace({ organizationId, eventId }: CheckInWorkspaceProps) {
       setBusy(true)
       try {
         const { data } = await checkInService.checkIn(organizationId, eventId, token)
+        setLastTicket({ id: data.id, code: data.code })
         setOutcome({
           kind: 'result',
           state: 'success',
@@ -210,6 +216,29 @@ function CheckInWorkspace({ organizationId, eventId }: CheckInWorkspaceProps) {
     if (!code) return
     setManualCode('')
     void check(code)
+  }
+
+  async function downloadPdf() {
+    if (!lastTicket) return
+    setPdfBusy(true)
+    setPdfFailed(false)
+    setPdfMessage(undefined)
+    try {
+      const blob = await checkInService.ticketPdf(lastTicket.id)
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `ticket-${lastTicket.code}.pdf`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(url)
+    } catch (error) {
+      setPdfFailed(true)
+      setPdfMessage(error instanceof ApiRequestError ? error.message : undefined)
+    } finally {
+      setPdfBusy(false)
+    }
   }
 
   const eventTitle = event.data?.data.title ?? null
@@ -328,6 +357,47 @@ function CheckInWorkspace({ organizationId, eventId }: CheckInWorkspaceProps) {
           ) : (
             <Skeleton className="h-28 w-full rounded-lg" />
           )}
+
+          <div className="flex flex-col gap-3 rounded-lg border-2 border-dashed border-border-subtle p-3">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <p className="text-sm font-semibold text-ink-600">{s.pdfTempLabel}</p>
+                <span className="rounded-full bg-surface-muted px-2 text-xs text-ink-400">
+                  {s.pdfTempBadge}
+                </span>
+              </div>
+              <Button
+                variant="secondary"
+                size="m"
+                disabled={!lastTicket}
+                isLoading={pdfBusy}
+                onClick={() => void downloadPdf()}
+                leadingIcon={<Download aria-hidden="true" />}
+              >
+                {s.pdfDownload}
+              </Button>
+            </div>
+            {!lastTicket && <p className="text-xs text-ink-400">{s.pdfDisabledHint}</p>}
+            {pdfFailed && (
+              <Alert
+                tone="danger"
+                title={s.pdfFailed}
+                action={
+                  <Button
+                    variant="ghost"
+                    size="m"
+                    className="-ml-4"
+                    disabled={pdfBusy}
+                    onClick={() => void downloadPdf()}
+                  >
+                    {s.retry}
+                  </Button>
+                }
+              >
+                {pdfMessage}
+              </Alert>
+            )}
+          </div>
         </div>
       </div>
     </section>

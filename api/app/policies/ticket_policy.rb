@@ -14,6 +14,7 @@ class TicketPolicy < ApplicationPolicy
   end
 
   def pdf?
-    record.user_id == user.id
+    user.present? && (record.user_id == user.id || user.moderator? ||
+      CompanyMember.exists?(organization_id: record.event.organization_id, user_id: user.id))
   end
 end

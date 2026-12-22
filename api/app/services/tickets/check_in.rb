@@ -26,7 +26,8 @@ module Tickets
     def precheck
       return error(Api::ErrorCodes::BAD_REQUEST, I18n.t('errors.tickets.qr_token_required')) if @token.blank?
 
-      @ticket = Ticket.includes(:user, :ticket_type).find_by(qr_token: @token, event_id: @event.id)
+      @ticket = Ticket.find_by(qr_token: @token, event_id: @event.id) ||
+                Ticket.find_by(code: @token, event_id: @event.id)
       return error(Api::ErrorCodes::NOT_FOUND, I18n.t('errors.tickets.not_found_for_event')) if @ticket.nil?
       return error(Api::ErrorCodes::INVALID_STATUS_TRANSITION, I18n.t('errors.tickets.event_cancelled')) if event_cancelled?
       return error(Api::ErrorCodes::INVALID_STATUS_TRANSITION, I18n.t('errors.tickets.ticket_cancelled')) if @ticket.status_cancelled?

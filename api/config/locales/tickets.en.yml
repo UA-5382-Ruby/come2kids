@@ -10,6 +10,11 @@ en:
       code: "Ticket code"
       scan_hint: "Show this QR code at the entrance"
       footer: "Come2Kids — valid for one person"
+      status_valid: "Valid"
+      status_used: "Used"
+      status_cancelled: "Cancelled"
+      brand_tagline: "Come2Kids — ticket for one person"
+      entrance_hint: "Show the QR code at the entrance"
     mail:
       purchase:
         subject: "Your event tickets"

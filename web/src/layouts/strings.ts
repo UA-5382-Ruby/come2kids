@@ -594,6 +594,11 @@ export const checkInStrings: LocaleMap<{
   retry: string
   noOrganizationTitle: string
   noOrganizationText: string
+  pdfTempLabel: string
+  pdfTempBadge: string
+  pdfDownload: string
+  pdfDisabledHint: string
+  pdfFailed: string
 }> = {
   uk: {
     eyebrow: 'CHECK-IN',
@@ -620,6 +625,11 @@ export const checkInStrings: LocaleMap<{
     retry: 'Спробувати ще раз',
     noOrganizationTitle: 'Організації ще немає',
     noOrganizationText: 'Створіть організацію або попросіть власника додати вас менеджером.',
+    pdfTempLabel: 'PDF-квиток (тимчасово)',
+    pdfTempBadge: 'temp',
+    pdfDownload: 'Завантажити PDF',
+    pdfDisabledHint: 'Доступно після успішної перевірки квитка',
+    pdfFailed: 'Не вдалося завантажити PDF',
   },
   en: {
     eyebrow: 'CHECK-IN',
@@ -646,5 +656,10 @@ export const checkInStrings: LocaleMap<{
     retry: 'Try again',
     noOrganizationTitle: 'No organization yet',
     noOrganizationText: 'Create an organization or ask its owner to add you as a manager.',
+    pdfTempLabel: 'PDF ticket (temporary)',
+    pdfTempBadge: 'temp',
+    pdfDownload: 'Download PDF',
+    pdfDisabledHint: 'Available after a successful ticket check',
+    pdfFailed: 'Could not download the PDF',
   },
 }

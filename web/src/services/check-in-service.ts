@@ -39,4 +39,6 @@ export const checkInService = {
       `/api/v1/organizations/${organizationId}/events/${eventId}/check_in_statistics`,
       signal ? { signal } : {},
     ),
+  ticketPdf: (ticketId: number) =>
+    apiRequest<Blob>(`/api/v1/tickets/${ticketId}/pdf`, { responseType: 'blob' }),
 }
