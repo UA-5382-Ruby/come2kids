@@ -1,0 +1,98 @@
+name: Copilot Setup Steps
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/copilot-setup-steps.yml
+  pull_request:
+    paths:
+      - .github/workflows/copilot-setup-steps.yml
+
+jobs:
+  # The job name is fixed: Copilot ignores any other name.
+  copilot-setup-steps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+
+    # config/database.yml and config/mongoid.yml default to localhost and the
+    # "postgres" user with an empty password, so no environment variables are needed.
+    # "trust" is acceptable only because this database is throwaway.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 127.0.0.1:6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      mongodb:
+        image: mongo:7
+        ports:
+          - 127.0.0.1:27017:27017
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install system packages
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libpq-dev libvips
+
+      - name: Set up Ruby and gems
+        uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+          working-directory: api # version comes from api/.ruby-version
+
+      - name: Prepare the test database
+        working-directory: api
+        env:
+          RAILS_ENV: test
+        run: bin/rails db:test:prepare
+
+      - name: Fetch the gem advisory database
+        working-directory: api
+        run: bundle exec bundle-audit update
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: web/package.json
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: web
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        working-directory: web
+        run: npx playwright install --with-deps chromium
+
+      # Last on purpose: a failure here must not block the steps above.
+      # Host ports are moved so Compose does not clash with the services.
+      - name: Pre-build Docker Compose images
+        continue-on-error: true
+        run: |
+          cp .env.example .env
+          printf '\nDB_PORT=15432\nREDIS_PORT=16379\nMONGO_PORT=37017\n' >> .env
+          docker compose build
+          docker compose pull --ignore-buildable
