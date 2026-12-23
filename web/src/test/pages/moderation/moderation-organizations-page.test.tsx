@@ -115,6 +115,33 @@ describe('ModerationOrganizationsPage (S5.01)', () => {
     expect(await screen.findByText('Черга порожня')).toBeInTheDocument()
     expect(screen.getByText('Нових заявок від організацій немає.')).toBeInTheDocument()
   })
+
+  it('returns to the last existing page when a decision empties the current one', async () => {
+    const lastOnPage2 = { ...glyna, id: 12, name: 'Гурток «Ліпка»' }
+    let approved = false
+    service.organizations.mockImplementation(async (params) => {
+      const totalPages = approved ? 1 : 2
+      const requested = Number(params?.page ?? 1)
+      const data = requested === 1 ? [glyna] : approved ? [] : [lastOnPage2]
+      return {
+        data,
+        pagination: { page: requested, pageSize: 1, totalCount: totalPages, totalPages },
+      }
+    })
+    service.approveOrganization.mockImplementation(async () => {
+      approved = true
+      return { data: lastOnPage2 }
+    })
+    renderPage()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Наступна' }))
+    expect(await screen.findByText('Гурток «Ліпка»')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Переглянути' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Схвалити' }))
+
+    expect(await screen.findByText('Студія «Глина»')).toBeInTheDocument()
+    expect(screen.queryByText('Черга порожня')).not.toBeInTheDocument()
+  })
 })
 
 describe('BlockUserModal (O/S5)', () => {

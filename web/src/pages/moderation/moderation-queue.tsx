@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { Inbox } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -30,7 +31,14 @@ export function QueueBody<T>({
   const { t } = useTranslation('moderation')
   const tc = useTranslation('common').t
 
-  if (query.isLoading && !query.data) {
+  // A decision can empty the last page; go back to the last page that still exists.
+  const lastPage = Math.max(1, query.data?.pagination.totalPages ?? page)
+  const isPastEnd = !query.isLoading && !query.error && page > lastPage
+  useEffect(() => {
+    if (isPastEnd) onPageChange(lastPage)
+  }, [isPastEnd, lastPage, onPageChange])
+
+  if (isPastEnd || (query.isLoading && !query.data?.data.length)) {
     return (
       <div className="flex flex-col gap-2" aria-busy="true">
         <Skeleton className="h-11 w-full rounded-md" />
