@@ -136,6 +136,10 @@ cp .env.production.example .env.production
 docker compose -f compose.yaml --env-file .env.production up -d --build
 ```
 
+`FRONTEND_ORIGINS` (CORS allowlist) is required: both templates set `RAILS_ENV=production`, and the API does not
+start without it. The local value follows `WEB_PORT`. If your `.env` predates this variable, copy the line from
+`.env.example`.
+
 Solid Cache / Solid Cable reuse the primary Postgres database in Compose
 (`POSTGRES_CACHE_DB` / `POSTGRES_CABLE_DB` point at `POSTGRES_DB`).
 
