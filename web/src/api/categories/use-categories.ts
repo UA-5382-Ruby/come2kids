@@ -1,20 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
 import { apiRequest } from '@/services/api-client'
 import { queryKeys } from '@/api/query/keys'
-
-// TODO: Replace with ResponseOf<'/api/v1/categories', 'get'> once rswag specs
-// describe the response body. Track: https://github.com/UA-5382-Ruby/come2kids/issues/109
-export interface Category {
-  id: number
-  name: string
-  slug: string
-  description?: string | null
-}
+import type { ResponseOf } from '@/api/types'
 
 export interface UseCategoriesOptions {
   locale?: string
   enabled?: boolean
 }
+
+type CategoriesResponse = ResponseOf<'/api/v1/categories', 'get'>
+export type Category = CategoriesResponse['data'][number]
 
 export function useCategories(options: UseCategoriesOptions = {}) {
   const { locale, enabled = true } = options
@@ -22,7 +17,7 @@ export function useCategories(options: UseCategoriesOptions = {}) {
   return useQuery({
     queryKey: queryKeys.categories.list({ locale }),
     queryFn: ({ signal }) =>
-      apiRequest<Category[]>('/api/v1/categories', {
+      apiRequest<CategoriesResponse>('/api/v1/categories', {
         params: locale ? { locale } : undefined,
         signal,
       }),

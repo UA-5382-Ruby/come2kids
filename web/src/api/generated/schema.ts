@@ -630,7 +630,16 @@ export interface paths {
           headers: {
             [name: string]: unknown
           }
-          content?: never
+          content: {
+            'application/json': {
+              data: {
+                id: number
+                name: string
+                slug: string
+                description?: string | null
+              }[]
+            }
+          }
         }
       }
     }
@@ -738,7 +747,36 @@ export interface paths {
           headers: {
             [name: string]: unknown
           }
-          content?: never
+          content: {
+            'application/json': {
+              id: number
+              title?: string | null
+              description?: string | null
+              /** Format: date-time */
+              start_at?: string | null
+              /** Format: date-time */
+              end_at?: string | null
+              location_type?: string | null
+              address?: string | null
+              city?: string | null
+              online_url?: string | null
+              status: string
+              category?: {
+                id?: number
+                name?: string
+              } | null
+              organization?: {
+                id?: number
+                name?: string
+                slug?: string
+              } | null
+              banner_url?: string | null
+              average_rating?: number | null
+              reviews_count?: number | null
+              finished?: boolean
+              ticket_types?: Record<string, never>[]
+            }
+          }
         }
         /** @description not found or not public */
         404: {
@@ -2591,7 +2629,20 @@ export interface paths {
           headers: {
             [name: string]: unknown
           }
-          content?: never
+          content: {
+            'application/json': {
+              data: {
+                id: number
+                code: string
+                /** @enum {string} */
+                status: 'used'
+                /** Format: date-time */
+                used_at: string
+                holder_name: string
+                ticket_type_name?: string | null
+              }
+            }
+          }
         }
         /** @description unauthorized */
         401: {
@@ -2946,6 +2997,335 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/organizations/my': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Organizations of the current user */
+    get: {
+      parameters: {
+        query?: never
+        header?: never
+        path?: never
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description memberships */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['myOrganizations']
+          }
+        }
+        /** @description unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['error']
+          }
+        }
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/organizations/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Organization details for its owner or manager */
+    get: {
+      parameters: {
+        query?: never
+        header?: never
+        path: {
+          id: number
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description details */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['organizationDetailsResponse']
+          }
+        }
+        /** @description unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['error']
+          }
+        }
+        /** @description not a member */
+        403: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['error']
+          }
+        }
+        /** @description missing or deleted */
+        404: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['error']
+          }
+        }
+      }
+    }
+    /** Updates organization information */
+    put: {
+      parameters: {
+        query?: never
+        header: {
+          /** @description Bearer token */
+          Authorization: string
+        }
+        path: {
+          /** @description Organization ID */
+          id: number
+        }
+        cookie?: never
+      }
+      requestBody?: {
+        content: {
+          'application/json': {
+            organization: {
+              translations?: components['schemas']['organizationTranslations']
+              /** @example Updated Name */
+              name?: string
+              /** @example Updated description */
+              description?: string
+              /** @example new@example.com */
+              contact_email?: string
+              /** @example +380501234567 */
+              phone?: string
+              /** @example https://example.com */
+              website?: string
+              /** @example Khreshchatyk 1 */
+              address?: string
+              /** @example Kyiv */
+              city?: string
+            }
+          }
+        }
+      }
+      responses: {
+        /** @description Organization updated successfully */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': {
+              message: string
+              data: components['schemas']['organizationDetails']
+              organization?: Record<string, never>
+            }
+          }
+        }
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown
+          }
+          content?: never
+        }
+        /** @description Forbidden - user is not the owner */
+        403: {
+          headers: {
+            [name: string]: unknown
+          }
+          content?: never
+        }
+        /** @description Organization not found */
+        404: {
+          headers: {
+            [name: string]: unknown
+          }
+          content?: never
+        }
+        /** @description Validation failed */
+        422: {
+          headers: {
+            [name: string]: unknown
+          }
+          content?: never
+        }
+      }
+    }
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/organizations/{id}/logo': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Upload the organization logo
+     * @description JPEG, PNG or WEBP (checked by content), at most 5 MB. Owner only.
+     */
+    put: {
+      parameters: {
+        query?: never
+        header?: never
+        path: {
+          id: number
+        }
+        cookie?: never
+      }
+      requestBody?: {
+        content: {
+          'multipart/form-data': string
+        }
+      }
+      responses: {
+        /** @description logo stored */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['organizationDetailsResponse']
+          }
+        }
+        /** @description unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['error']
+          }
+        }
+        /** @description not the owner */
+        403: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['error']
+          }
+        }
+        /** @description missing or deleted */
+        404: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['error']
+          }
+        }
+        /** @description invalid file or blocked organization */
+        422: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['error']
+          }
+        }
+      }
+    }
+    post?: never
+    /** Remove the organization logo */
+    delete: {
+      parameters: {
+        query?: never
+        header?: never
+        path: {
+          id: number
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description logo removed */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['organizationDetailsResponse']
+          }
+        }
+        /** @description unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['error']
+          }
+        }
+        /** @description not the owner */
+        403: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['error']
+          }
+        }
+        /** @description missing or deleted */
+        404: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['error']
+          }
+        }
+        /** @description blocked organization */
+        422: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['error']
+          }
+        }
+      }
+    }
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/organizations': {
     parameters: {
       query?: never
@@ -2970,8 +3350,9 @@ export interface paths {
         content: {
           'application/json': {
             organization: {
+              translations?: components['schemas']['organizationTranslations']
               /** @example Come2Kids Events */
-              name: string
+              name?: string
               /** @example Organizing the best events */
               description?: string
               /** @example contact@example.com */
@@ -3174,95 +3555,6 @@ export interface paths {
         }
       }
     }
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/v1/organizations/{id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    /** Updates organization information */
-    put: {
-      parameters: {
-        query?: never
-        header: {
-          /** @description Bearer token */
-          Authorization: string
-        }
-        path: {
-          /** @description Organization ID */
-          id: number
-        }
-        cookie?: never
-      }
-      requestBody?: {
-        content: {
-          'application/json': {
-            organization: {
-              /** @example Updated Name */
-              name?: string
-              /** @example Updated description */
-              description?: string
-              /** @example new@example.com */
-              contact_email?: string
-              /** @example +380501234567 */
-              phone?: string
-              /** @example https://example.com */
-              website?: string
-              /** @example Khreshchatyk 1 */
-              address?: string
-              /** @example Kyiv */
-              city?: string
-            }
-          }
-        }
-      }
-      responses: {
-        /** @description Organization updated successfully */
-        200: {
-          headers: {
-            [name: string]: unknown
-          }
-          content?: never
-        }
-        /** @description Unauthorized */
-        401: {
-          headers: {
-            [name: string]: unknown
-          }
-          content?: never
-        }
-        /** @description Forbidden - user is not the owner */
-        403: {
-          headers: {
-            [name: string]: unknown
-          }
-          content?: never
-        }
-        /** @description Organization not found */
-        404: {
-          headers: {
-            [name: string]: unknown
-          }
-          content?: never
-        }
-        /** @description Validation failed */
-        422: {
-          headers: {
-            [name: string]: unknown
-          }
-          content?: never
-        }
-      }
-    }
-    post?: never
-    delete?: never
     options?: never
     head?: never
     patch?: never
@@ -4308,6 +4600,64 @@ export interface components {
     }
     eventRevisionResponse: {
       data: components['schemas']['eventRevision']
+    }
+    /** @description uk is required on create. A blank en block is skipped on create. To remove English on update send en: { name: '', description: '' }; Ukrainian must remain */
+    organizationTranslations: {
+      uk?: {
+        name?: string
+        description?: string
+      }
+      en?: {
+        name?: string
+        description?: string
+      }
+    }
+    organizationDetails: {
+      id: number
+      slug: string
+      /** @enum {string} */
+      status: 'pending_approval' | 'approved' | 'rejected' | 'blocked'
+      contact_email: string
+      phone: string | null
+      website: string | null
+      address: string | null
+      city: string | null
+      logo_url: string | null
+      rejection_reason: string | null
+      block_reason: string | null
+      /** Format: date-time */
+      approved_at: string | null
+      average_rating: number | null
+      reviews_count: number
+      translations: {
+        uk: {
+          name?: string
+          description?: string | null
+        } | null
+        en: {
+          name?: string
+          description?: string | null
+        } | null
+      }
+      /** @enum {string} */
+      role: 'owner' | 'manager'
+    }
+    organizationDetailsResponse: {
+      data: components['schemas']['organizationDetails']
+    }
+    myOrganizations: {
+      data: {
+        /** @enum {string} */
+        role: 'owner' | 'manager'
+        organization: {
+          id: number
+          slug: string
+          /** @enum {string} */
+          status: 'pending_approval' | 'approved' | 'rejected' | 'blocked'
+          name: string
+          logo_url: string | null
+        }
+      }[]
     }
     participantTicket: {
       id: number

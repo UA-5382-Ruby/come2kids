@@ -52,6 +52,43 @@ RSpec.describe 'Api::V1::Events', type: :request do
       parameter name: :id, in: :path, type: :integer, required: true
 
       response '200', 'event found' do
+        schema type: :object,
+               properties: {
+                 id: { type: :integer },
+                 title: { type: :string, nullable: true },
+                 description: { type: :string, nullable: true },
+                 start_at: { type: :string, format: 'date-time', nullable: true },
+                 end_at: { type: :string, format: 'date-time', nullable: true },
+                 location_type: { type: :string, nullable: true },
+                 address: { type: :string, nullable: true },
+                 city: { type: :string, nullable: true },
+                 online_url: { type: :string, nullable: true },
+                 status: { type: :string },
+                 category: {
+                   type: :object,
+                   properties: {
+                     id: { type: :integer },
+                     name: { type: :string }
+                   },
+                   nullable: true
+                 },
+                 organization: {
+                   type: :object,
+                   properties: {
+                     id: { type: :integer },
+                     name: { type: :string },
+                     slug: { type: :string }
+                   },
+                   nullable: true
+                 },
+                 banner_url: { type: :string, nullable: true },
+                 average_rating: { type: :number, nullable: true },
+                 reviews_count: { type: :integer, nullable: true },
+                 finished: { type: :boolean }, # Додано згідно з тестом expect(body).to have_key('finished')
+                 ticket_types: { type: :array, items: { type: :object } } # Додано згідно з тестом
+               },
+               required: %w[id status]
+
         let(:id) { published_event.id }
         run_test!
       end
