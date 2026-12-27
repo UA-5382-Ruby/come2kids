@@ -11,6 +11,8 @@ export interface CabinetNavItem {
   icon: LucideIcon
   /** Counter pill (e.g. items waiting in a queue); hidden when undefined or 0. */
   count?: number
+  /** Active only on an exact match, for an item whose path is a prefix of the others (`/org`). */
+  end?: boolean
 }
 
 export interface CabinetLayoutProps {
@@ -98,6 +100,7 @@ function SidebarLink({ item }: { item: CabinetNavItem }) {
   return (
     <NavLink
       to={item.to}
+      end={item.end}
       className={({ isActive }) =>
         cn(
           'typo-label-m flex min-h-12 items-center gap-3 rounded-full px-4 py-3 transition-colors',

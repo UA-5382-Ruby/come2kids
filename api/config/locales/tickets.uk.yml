@@ -10,6 +10,11 @@ uk:
       code: "Код квитка"
       scan_hint: "Покажіть цей QR-код на вході"
       footer: "Come2Kids — квиток дійсний для однієї особи"
+      status_valid: "Дійсний"
+      status_used: "Використано"
+      status_cancelled: "Скасовано"
+      brand_tagline: "Come2Kids — квиток на одну особу"
+      entrance_hint: "Пред'явіть QR-код на вході"
     mail:
       purchase:
         subject: "Ваші квитки на подію"

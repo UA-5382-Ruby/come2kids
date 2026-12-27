@@ -1,18 +1,8 @@
 import { apiRequest } from './api-client'
 
-import type { Envelope, OrganizationReview, Paginated, Question } from '@/types'
+import type { Envelope, MyOrganization, OrganizationReview, Paginated, Question } from '@/types'
 
-/** `Api::MyOrganizationBlueprint`: a membership of the current user. */
-export interface MyOrganization {
-  role: 'owner' | 'manager'
-  organization: {
-    id: number
-    slug: string
-    status: string
-    name: string
-    logo_url: string | null
-  }
-}
+export type { MyOrganization }
 
 /** Fields of `Api::Public::OrganizationBlueprint` used by the reviews summary. */
 export interface PublicOrganizationSummary {

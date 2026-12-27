@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { MainLayout } from '@/layouts/main-layout'
+import { OrgCabinetLayout } from '@/layouts/org-cabinet-layout'
 import {
   BlockedPage,
   CheckEmailPage,
@@ -39,7 +40,7 @@ import {
 } from '@/pages'
 
 import { ModerationLayout } from '@/pages/moderation/moderation-layout'
-import { OrgFeedbackLayout } from '@/pages/org/org-feedback-layout'
+import { RequireOrganization } from '@/pages/org/require-organization'
 import { GuestRoute, ModeratorRoute, OrgRoute, ProtectedRoute } from '@/routes'
 
 import type { AuthUser } from '@/types/auth'
@@ -77,23 +78,29 @@ export function AppRouter({ user }: AppRouterProps) {
           <Route path="/account/tickets" element={<TicketsPage />} />
           <Route path="/account/subscriptions" element={<SubscriptionsPage />} />
           <Route path="/account/profile" element={<ProfilePage />} />
-          <Route path="/org/new" element={<CreateOrganizationPage />} />
         </Route>
 
-        <Route element={<OrgRoute user={user} />}>
-          <Route path="/org" element={<OrgDashboardPage />} />
-          <Route path="/org/settings" element={<OrgSettingsPage />} />
-          <Route path="/org/events" element={<OrgEventsPage />} />
-          <Route path="/org/events/new" element={<OrgEventEditorPage />} />
-          <Route path="/org/events/:id/edit" element={<OrgEventEditorPage />} />
-          <Route path="/org/events/:id/participants" element={<OrgEventParticipantsPage />} />
-          <Route path="/org/events/:id/check-in" element={<OrgEventCheckInPage />} />
-          <Route path="/org/managers" element={<OrgManagersPage />} />
-          {/* Only S4.09 / S4.10 use the cabinet shell so far; the other /org pages are
-              still stubs owned by the organization cabinet work. */}
-          <Route element={<OrgFeedbackLayout />}>
-            <Route path="/org/questions" element={<OrgQuestionsPage />} />
-            <Route path="/org/reviews" element={<OrgReviewsPage />} />
+        {/* One layout instance for the whole cabinet, so moving between pages keeps the sidebar. */}
+        <Route element={<ProtectedRoute user={user} />}>
+          <Route element={<OrgCabinetLayout />}>
+            {/* Open to every signed-in user: someone without an organization gets an offer to create one. */}
+            <Route path="/org" element={<OrgDashboardPage />} />
+            <Route path="/org/new" element={<CreateOrganizationPage />} />
+
+            <Route element={<OrgRoute user={user} />}>
+              <Route path="/org/settings" element={<OrgSettingsPage />} />
+              <Route path="/org/events" element={<OrgEventsPage />} />
+              <Route path="/org/events/new" element={<OrgEventEditorPage />} />
+              <Route path="/org/events/:id/edit" element={<OrgEventEditorPage />} />
+              <Route path="/org/events/:id/participants" element={<OrgEventParticipantsPage />} />
+              <Route path="/org/events/:id/check-in" element={<OrgEventCheckInPage />} />
+              <Route path="/org/managers" element={<OrgManagersPage />} />
+              {/* These pages need an active organization to load their data. */}
+              <Route element={<RequireOrganization />}>
+                <Route path="/org/questions" element={<OrgQuestionsPage />} />
+                <Route path="/org/reviews" element={<OrgReviewsPage />} />
+              </Route>
+            </Route>
           </Route>
         </Route>
 

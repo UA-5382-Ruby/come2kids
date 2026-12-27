@@ -208,4 +208,66 @@ describe('AuthProvider', () => {
     })
     expect(localStorage.getItem('access_token')).toBe('fresh-token')
   })
+
+  it('forgets the active organization on logout', async () => {
+    localStorage.setItem('access_token', 'valid-token')
+    localStorage.setItem('active_organization_id', '7')
+    jest.mocked(getMe).mockResolvedValue(mockUser)
+
+    render(
+      <AuthProvider>
+        <AuthConsumer />
+      </AuthProvider>,
+    )
+    await waitFor(() => {
+      expect(screen.getByTestId('user-email')).toHaveTextContent('user@example.com')
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'logout' }))
+
+    expect(localStorage.getItem('active_organization_id')).toBeNull()
+  })
+
+  it('does not carry the active organization into a new login', async () => {
+    localStorage.setItem('active_organization_id', '7')
+    jest.mocked(loginRequest).mockResolvedValue({
+      access_token: 'fresh-token',
+      token_type: 'Bearer',
+      expires_in: 900,
+    })
+    jest.mocked(getMe).mockResolvedValue(mockUser)
+
+    render(
+      <AuthProvider>
+        <AuthConsumer />
+      </AuthProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'login' }))
+
+    await waitFor(() => {
+      expect(screen.getByTestId('user-email')).toHaveTextContent('user@example.com')
+    })
+    expect(localStorage.getItem('active_organization_id')).toBeNull()
+  })
+
+  it('forgets the active organization when the stored session has expired', async () => {
+    localStorage.setItem('access_token', 'expired-token')
+    localStorage.setItem('active_organization_id', '7')
+    jest
+      .mocked(getMe)
+      .mockRejectedValue(
+        new ApiRequestError(401, { code: 'UNAUTHORIZED', message: 'Token expired' }),
+      )
+
+    render(
+      <AuthProvider>
+        <AuthConsumer />
+      </AuthProvider>,
+    )
+
+    await waitFor(() => {
+      expect(screen.getByTestId('user-email')).toHaveTextContent('guest')
+    })
+    expect(localStorage.getItem('active_organization_id')).toBeNull()
+  })
 })

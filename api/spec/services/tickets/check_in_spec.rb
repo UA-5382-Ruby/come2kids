@@ -58,4 +58,36 @@ RSpec.describe Tickets::CheckIn do
     result = call
     expect(result.failure.code).to eq(Api::ErrorCodes::INVALID_STATUS_TRANSITION)
   end
+
+  it 'checks in manually with the ticket code' do
+    result = call(token: ticket.code)
+    expect(result).to be_success
+    expect(ticket.reload.status).to eq('used')
+  end
+
+  it 'checks in with the qr token' do
+    result = call(token: ticket.qr_token)
+    expect(result).to be_success
+    expect(ticket.reload.status).to eq('used')
+  end
+
+  it 'rejects a second attempt with the code after a qr-token check-in' do
+    call(token: ticket.qr_token)
+    result = call(token: ticket.code)
+    expect(result).to be_failure
+    expect(result.failure.code).to eq(Api::ErrorCodes::CONFLICT)
+  end
+
+  it 'rejects a second attempt with the qr token after a manual code check-in' do
+    call(token: ticket.code)
+    result = call(token: ticket.qr_token)
+    expect(result).to be_failure
+    expect(result.failure.code).to eq(Api::ErrorCodes::CONFLICT)
+  end
+
+  it 'rejects a code belonging to another event' do
+    other = create(:ticket)
+    result = call(token: other.code)
+    expect(result.failure.code).to eq(Api::ErrorCodes::NOT_FOUND)
+  end
 end

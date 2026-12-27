@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ApiRequestError, getMe, login as loginRequest } from '@/services'
 import type { AuthUser, LoginPayload } from '@/types'
+import { removeActiveOrganizationId } from './active-organization-storage'
 import { AuthContext } from './auth-context'
 
 const ACCESS_TOKEN_KEY = 'access_token'
@@ -23,6 +24,8 @@ function setStoredToken(token: string): void {
 }
 
 function removeStoredToken(): void {
+  // The chosen organization belongs to the session that is ending.
+  removeActiveOrganizationId()
   try {
     localStorage.removeItem(ACCESS_TOKEN_KEY)
   } catch {
@@ -98,6 +101,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const login = useCallback(async (payload: LoginPayload): Promise<AuthUser> => {
     const { access_token } = await loginRequest(payload)
+    // A new session must not inherit the organization chosen in the previous one.
+    removeActiveOrganizationId()
     setStoredToken(access_token)
     setSessionError(null)
 

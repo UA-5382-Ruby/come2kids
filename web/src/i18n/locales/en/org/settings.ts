@@ -1,0 +1,52 @@
+export const settings = {
+  title: 'Organization settings',
+  sections: {
+    logo: 'Logo',
+    description: 'Name and description',
+    contacts: 'Contacts',
+  },
+  fields: {
+    name: 'Name',
+    description: 'Description',
+    contactEmail: 'Contact email',
+    phone: 'Phone',
+    website: 'Website',
+    address: 'Address',
+    city: 'City',
+  },
+  englishHint:
+    'The English version is optional. To remove it, leave both name and description empty.',
+  errors: {
+    required: 'This field is required',
+    email: 'Enter a valid email address',
+    url: 'Enter a link starting with http:// or https://',
+    nameTooLong: 'The name can be at most 150 characters',
+    phoneTooLong: 'The phone can be at most 32 characters',
+    cityTooLong: 'The city can be at most 100 characters',
+    save: 'Could not save the changes. Please try again.',
+  },
+  save: 'Save changes',
+  saved: 'Changes saved',
+  logo: {
+    alt: 'Logo of “{{name}}”',
+    empty: 'No logo uploaded',
+    upload: 'Upload a new logo',
+    uploaded: 'Logo updated',
+    delete: 'Delete logo',
+    deleted: 'Logo deleted',
+    confirmTitle: 'Delete the logo?',
+    confirmText: 'The organization will be shown without a logo.',
+  },
+  readOnly: {
+    manager: 'You are a manager of this organization. Only the owner can change its settings.',
+    blocked: 'The organization is blocked, so its settings are read-only.',
+    reason: 'Block reason: {{reason}}',
+    link: 'More about the block',
+  },
+  loadError: 'Could not load the organization',
+  noOrganization: {
+    title: 'You do not have an organization yet',
+    description: 'Create an organization to manage its settings.',
+    action: 'Create organization',
+  },
+}

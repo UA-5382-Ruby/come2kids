@@ -1,3 +1,6 @@
 export { AuthProvider } from './auth-provider'
 export { useAuth } from './auth-context'
 export type { AuthContextValue } from './auth-context'
+export { ActiveOrganizationProvider } from './active-organization-provider'
+export { useActiveOrganization } from './active-organization-context'
+export type { ActiveOrganizationContextValue } from './active-organization-context'
