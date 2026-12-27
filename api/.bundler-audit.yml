@@ -1,0 +1,5 @@
+# api/.bundler-audit.yml
+ignore:
+  # pdf-reader: Exponential CPU use.
+  # No patch available yet. It's a transitive dependency for ticket PDFs, and we don't parse untrusted PDFs.
+  - CVE-2026-159134
