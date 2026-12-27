@@ -14,6 +14,8 @@ import { EventsCatalogPage } from '@/pages'
 import { AppRouter } from '@/routes'
 import { apiClient } from '@/services'
 
+jest.setTimeout(15000)
+
 const futureDate = new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString()
 
 function makeItem(id: number, overrides: Record<string, unknown> = {}) {

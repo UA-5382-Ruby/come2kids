@@ -33,7 +33,7 @@ RSpec.describe 'Api::V1::Categories', type: :request do
                    }
                  }
                },
-               required: ['data']
+               required: [ 'data' ]
 
         let(:locale) { 'uk' }
 

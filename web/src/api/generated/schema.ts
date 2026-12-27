@@ -767,7 +767,7 @@ export interface paths {
               } | null
               organization?: {
                 id?: number
-                name?: string
+                name?: string | null
                 slug?: string
               } | null
               banner_url?: string | null

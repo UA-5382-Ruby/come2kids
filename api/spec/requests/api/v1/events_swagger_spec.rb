@@ -76,7 +76,7 @@ RSpec.describe 'Api::V1::Events', type: :request do
                    type: :object,
                    properties: {
                      id: { type: :integer },
-                     name: { type: :string },
+                     name: { type: :string, nullable: true },
                      slug: { type: :string }
                    },
                    nullable: true
@@ -84,8 +84,8 @@ RSpec.describe 'Api::V1::Events', type: :request do
                  banner_url: { type: :string, nullable: true },
                  average_rating: { type: :number, nullable: true },
                  reviews_count: { type: :integer, nullable: true },
-                 finished: { type: :boolean }, # Додано згідно з тестом expect(body).to have_key('finished')
-                 ticket_types: { type: :array, items: { type: :object } } # Додано згідно з тестом
+                 finished: { type: :boolean },
+                 ticket_types: { type: :array, items: { type: :object } }
                },
                required: %w[id status]
 

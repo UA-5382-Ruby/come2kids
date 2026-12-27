@@ -22,8 +22,8 @@ export type ResponseOf<P extends ApiPaths, M extends HttpMethod> =
     : never
 
 export type RequestBodyOf<P extends ApiPaths, M extends HttpMethod> =
-  Operation<P, M> extends {
-    requestBody: { content: { 'application/json': infer B } }
+  NonNullable<Operation<P, M>['requestBody']> extends {
+    content: { 'application/json': infer B }
   }
     ? B
     : never

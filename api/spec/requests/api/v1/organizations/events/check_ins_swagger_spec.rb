@@ -41,7 +41,7 @@ RSpec.describe 'Api::V1::Organizations::Events::CheckIns', type: :request do
                    properties: {
                      id: { type: :integer },
                      code: { type: :string },
-                     status: { type: :string, enum: ['used'] },
+                     status: { type: :string, enum: [ 'used' ] },
                      used_at: { type: :string, format: 'date-time' },
                      holder_name: { type: :string },
                      ticket_type_name: { type: :string, nullable: true }
@@ -49,7 +49,7 @@ RSpec.describe 'Api::V1::Organizations::Events::CheckIns', type: :request do
                    required: %w[id code status used_at holder_name]
                  }
                },
-               required: ['data']
+               required: [ 'data' ]
 
         run_test!
       end
