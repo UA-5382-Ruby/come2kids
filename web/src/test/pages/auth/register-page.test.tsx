@@ -154,6 +154,7 @@ describe('RegisterPage', () => {
     expect(await screen.findByRole('heading', { name: 'Check Email Spy' })).toBeInTheDocument()
     expect(JSON.parse(screen.getByTestId('check-email-state').textContent ?? '{}')).toEqual({
       email: 'olena@gmail.com',
+      sentAt: expect.any(Number),
     })
   })
 

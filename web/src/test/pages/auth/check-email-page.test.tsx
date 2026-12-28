@@ -108,7 +108,37 @@ describe('CheckEmailPage', () => {
       ).toBeDisabled()
 
       await act(async () => {
-        jest.advanceTimersByTime(60_000)
+        jest.advanceTimersByTime(59_000)
+      })
+
+      expect(screen.getByRole('button', { name: 'Надіслати лист ще раз (1 с)' })).toBeDisabled()
+
+      await act(async () => {
+        jest.advanceTimersByTime(1_000)
+      })
+
+      expect(screen.getByRole('button', { name: 'Надіслати лист ще раз' })).toBeEnabled()
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
+  it('honors initial cooldown started by registration via sentAt state', async () => {
+    jest.useFakeTimers()
+    try {
+      const now = Date.now()
+      renderCheckEmailPage({ email: 'olena@gmail.com', sentAt: now - 15_000 })
+
+      expect(screen.getByRole('button', { name: 'Надіслати лист ще раз (45 с)' })).toBeDisabled()
+
+      await act(async () => {
+        jest.advanceTimersByTime(44_000)
+      })
+
+      expect(screen.getByRole('button', { name: 'Надіслати лист ще раз (1 с)' })).toBeDisabled()
+
+      await act(async () => {
+        jest.advanceTimersByTime(1_000)
       })
 
       expect(screen.getByRole('button', { name: 'Надіслати лист ще раз' })).toBeEnabled()
@@ -147,8 +177,7 @@ describe('CheckEmailPage', () => {
     expect(alert).toHaveTextContent('Не вдалося надіслати лист. Спробуйте ще раз пізніше.')
     expect(screen.getByRole('button', { name: 'Надіслати лист ще раз' })).toBeEnabled()
   })
-
-  it('ignores resend resolution if component unmounts while request is pending', async () => {
+  it('ignores resend resolution if page unmounts while request is pending', async () => {
     const user = userEvent.setup()
     let resolveResend!: (value: { message: string }) => void
     mockedResendConfirmation.mockImplementationOnce(
@@ -158,14 +187,28 @@ describe('CheckEmailPage', () => {
         }),
     )
 
-    const { unmount } = renderCheckEmailPage({ email: 'olena@gmail.com' })
+    render(
+      <ToastProvider closeLabel="Закрити">
+        <MemoryRouter
+          initialEntries={[
+            { pathname: '/register/check-email', state: { email: 'olena@gmail.com' } },
+          ]}
+        >
+          <Routes>
+            <Route path="/register/check-email" element={<CheckEmailPage />} />
+            <Route path="/register" element={<h1>Register Page</h1>} />
+          </Routes>
+        </MemoryRouter>
+      </ToastProvider>,
+    )
 
     await user.click(screen.getByRole('button', { name: 'Надіслати лист ще раз' }))
     await waitFor(() => {
       expect(mockedResendConfirmation).toHaveBeenCalledTimes(1)
     })
 
-    unmount()
+    await user.click(screen.getByRole('link', { name: 'Зареєструватися знову' }))
+    expect(await screen.findByRole('heading', { name: 'Register Page' })).toBeInTheDocument()
 
     await act(async () => {
       resolveResend({ message: 'Sent' })

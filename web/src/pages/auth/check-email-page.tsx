@@ -9,9 +9,23 @@ import { useDocumentTitle } from '@/utils/use-document-title'
 
 export interface CheckEmailLocationState {
   email?: string
+  sentAt?: number
 }
 
 const RESEND_COOLDOWN_SECONDS = 60
+
+function getInitialCooldown(sentAt?: number): number {
+  if (typeof sentAt !== 'number' || !Number.isFinite(sentAt)) {
+    return 0
+  }
+
+  const elapsedSeconds = Math.floor((Date.now() - sentAt) / 1000)
+  if (elapsedSeconds < 0) {
+    return RESEND_COOLDOWN_SECONDS
+  }
+
+  return Math.max(0, RESEND_COOLDOWN_SECONDS - elapsedSeconds)
+}
 
 export function CheckEmailPage() {
   const { t } = useTranslation('auth')
@@ -22,7 +36,9 @@ export function CheckEmailPage() {
   const email = typeof state?.email === 'string' && state.email.trim() ? state.email.trim() : null
 
   const [isResending, setIsResending] = useState(false)
-  const [resendCooldown, setResendCooldown] = useState(0)
+  const [resendCooldown, setResendCooldown] = useState(() =>
+    email ? getInitialCooldown(state?.sentAt) : 0,
+  )
   const isMountedRef = useRef(true)
 
   useDocumentTitle(t('checkEmail.pageTitle'))

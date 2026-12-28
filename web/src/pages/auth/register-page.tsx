@@ -109,7 +109,10 @@ export function RegisterPage() {
       const email = values.email ?? ''
       const response = await registerRequest({ ...values, email })
       navigate('/register/check-email', {
-        state: { email: response.user.email || email },
+        state: {
+          email: response.user.email || email,
+          sentAt: Date.now(),
+        },
       })
     } catch (error: unknown) {
       if (error instanceof ApiRequestError) {
