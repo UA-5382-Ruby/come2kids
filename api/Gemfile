@@ -16,7 +16,7 @@ gem 'bcrypt', '~> 3.1.7'
 gem 'blueprinter', '~> 1.2'
 
 # JSON Web Tokens for API access tokens [https://github.com/jwt/ruby-jwt]
-gem 'jwt', '~> 3.4'
+gem 'jwt', '~> 3.5'
 
 # Authorization policies [https://github.com/varvet/pundit]
 gem 'pundit', '~> 2.5'
