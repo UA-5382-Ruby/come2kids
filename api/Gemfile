@@ -63,7 +63,7 @@ gem 'rqrcode', '~> 3.1'
 gem 'chunky_png', '~> 1.4'
 
 # monobank Acquiring HTTP client (EPIC-8)
-gem 'faraday', '~> 2.16'
+gem 'faraday', '~> 2.17'
 gem 'faraday-retry', '~> 2.2'
 
 group :development, :test do
