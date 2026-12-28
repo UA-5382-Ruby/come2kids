@@ -62,3 +62,20 @@ export async function getMe(options?: {
     preferred_locale: profile.preferred_locale,
   }
 }
+
+export async function updatePreferredLocale(locale: PreferredLocale): Promise<AuthUser> {
+  const profile = await apiRequest<UserProfileResponse>('/api/v1/users/me', {
+    method: 'PUT',
+    data: { user: { preferred_locale: locale } },
+    skipAuthRedirect: true,
+  })
+
+  return {
+    id: profile.id,
+    email: profile.email,
+    platform_role: profile.platform_role,
+    first_name: profile.first_name,
+    last_name: profile.last_name,
+    preferred_locale: profile.preferred_locale,
+  }
+}
