@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ApiRequestError, getMe, login as loginRequest } from '@/services'
-import type { AuthUser, LoginPayload } from '@/types'
+import type { AuthUser, LoginPayload, PreferredLocale } from '@/types'
 import { removeActiveOrganizationId } from './active-organization-storage'
 import { AuthContext } from './auth-context'
+import { i18n, normalizeLocale, storeLocale } from '@/i18n'
 
 const ACCESS_TOKEN_KEY = 'access_token'
 const SESSION_RESTORE_TIMEOUT_MS = 8000
@@ -37,6 +38,16 @@ function isUnauthenticatedError(error: unknown): boolean {
   return error instanceof ApiRequestError && error.status === 401
 }
 
+function syncUserLocale(locale: PreferredLocale | undefined): void {
+  if (!locale) return
+  const normalized = normalizeLocale(locale)
+  storeLocale(normalized)
+  document.documentElement.lang = normalized
+  if (normalizeLocale(i18n.resolvedLanguage ?? i18n.language) !== normalized) {
+    void i18n.changeLanguage(normalized)
+  }
+}
+
 interface AuthProviderProps {
   children: ReactNode
 }
@@ -63,6 +74,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       .then((profile) => {
         if (isCancelled) return
         setUser(profile)
+        syncUserLocale(profile.preferred_locale)
         setSessionError(null)
       })
       .catch((error: unknown) => {
@@ -112,6 +124,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         timeout: SESSION_RESTORE_TIMEOUT_MS,
       })
       setUser(profile)
+      syncUserLocale(profile.preferred_locale)
       return profile
     } catch (error) {
       if (isUnauthenticatedError(error)) {
