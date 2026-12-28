@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { AuthProvider, useAuth } from '@/context'
 import { ApiRequestError, getMe, login as loginRequest } from '@/services'
 import type { AuthUser } from '@/types'
+import { i18n } from '@/i18n'
 
 jest.mock('@/services', () => {
   const actual = jest.requireActual<typeof import('@/services')>('@/services')
@@ -50,6 +51,8 @@ describe('AuthProvider', () => {
     localStorage.clear()
     jest.mocked(loginRequest).mockReset()
     jest.mocked(getMe).mockReset()
+    document.documentElement.lang = ''
+    void i18n.changeLanguage('uk')
   })
 
   it('starts as guest without calling getMe when no token is stored', () => {
@@ -269,5 +272,51 @@ describe('AuthProvider', () => {
       expect(screen.getByTestId('user-email')).toHaveTextContent('guest')
     })
     expect(localStorage.getItem('active_organization_id')).toBeNull()
+  })
+
+  it('syncs preferred_locale from profile on session restore', async () => {
+    localStorage.setItem('access_token', 'valid-token')
+    localStorage.setItem('locale', 'uk')
+    jest.mocked(getMe).mockResolvedValue({ ...mockUser, preferred_locale: 'en' })
+
+    render(
+      <AuthProvider>
+        <AuthConsumer />
+      </AuthProvider>,
+    )
+
+    await waitFor(() => {
+      expect(screen.getByTestId('user-email')).toHaveTextContent('user@example.com')
+    })
+
+    expect(localStorage.getItem('locale')).toBe('en')
+    expect(document.documentElement.lang).toBe('en')
+    expect(i18n.resolvedLanguage ?? i18n.language).toBe('en')
+  })
+
+  it('syncs preferred_locale from profile on login', async () => {
+    localStorage.setItem('locale', 'uk')
+    jest.mocked(loginRequest).mockResolvedValue({
+      access_token: 'fresh-token',
+      token_type: 'Bearer',
+      expires_in: 900,
+    })
+    jest.mocked(getMe).mockResolvedValue({ ...mockUser, preferred_locale: 'en' })
+
+    render(
+      <AuthProvider>
+        <AuthConsumer />
+      </AuthProvider>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'login' }))
+
+    await waitFor(() => {
+      expect(screen.getByTestId('user-email')).toHaveTextContent('user@example.com')
+    })
+
+    expect(localStorage.getItem('locale')).toBe('en')
+    expect(document.documentElement.lang).toBe('en')
+    expect(i18n.resolvedLanguage ?? i18n.language).toBe('en')
   })
 })
