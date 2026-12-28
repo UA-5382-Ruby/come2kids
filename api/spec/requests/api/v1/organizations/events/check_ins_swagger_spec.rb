@@ -34,6 +34,23 @@ RSpec.describe 'Api::V1::Organizations::Events::CheckIns', type: :request do
       }
 
       response '200', 'ticket checked in' do
+        schema type: :object,
+               properties: {
+                 data: {
+                   type: :object,
+                   properties: {
+                     id: { type: :integer },
+                     code: { type: :string },
+                     status: { type: :string, enum: [ 'used' ] },
+                     used_at: { type: :string, format: 'date-time' },
+                     holder_name: { type: :string },
+                     ticket_type_name: { type: :string, nullable: true }
+                   },
+                   required: %w[id code status used_at holder_name]
+                 }
+               },
+               required: [ 'data' ]
+
         run_test!
       end
 
