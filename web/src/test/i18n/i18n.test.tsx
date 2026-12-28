@@ -4,6 +4,17 @@ import { I18nProvider, i18n, resources } from '@/i18n'
 import { storeLocale } from '@/i18n/storage'
 import { useLocale } from '@/utils'
 
+import { AuthContext, type AuthContextValue } from '@/context/auth-context'
+import { updatePreferredLocale } from '@/services'
+
+jest.mock('@/services', () => {
+  const actual = jest.requireActual<typeof import('@/services')>('@/services')
+  return {
+    ...actual,
+    updatePreferredLocale: jest.fn(),
+  }
+})
+
 function collectKeys(obj: Record<string, unknown>, prefix = ''): string[] {
   return Object.entries(obj)
     .flatMap(([key, value]) => {
@@ -39,6 +50,13 @@ describe('i18n', () => {
     localStorage.clear()
     document.documentElement.lang = ''
     void i18n.changeLanguage('uk')
+    jest.mocked(updatePreferredLocale).mockReset()
+    jest.mocked(updatePreferredLocale).mockResolvedValue({
+      id: 1,
+      email: 'user@example.com',
+      platform_role: 'user',
+      preferred_locale: 'en',
+    })
   })
 
   it('keeps identical translation keys across uk and en for all namespaces', () => {
@@ -123,5 +141,45 @@ describe('i18n', () => {
         await i18n.changeLanguage('uk')
       })
     }
+  })
+  it('does not call updatePreferredLocale when switching locale as a guest', () => {
+    render(
+      <I18nProvider>
+        <SampleConsumer />
+      </I18nProvider>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'toggle' }))
+
+    expect(jest.mocked(updatePreferredLocale)).not.toHaveBeenCalled()
+  })
+
+  it('persists locale to backend when an authenticated user switches language', () => {
+    const authValue: AuthContextValue = {
+      user: {
+        id: 1,
+        email: 'user@example.com',
+        platform_role: 'user',
+        preferred_locale: 'uk',
+      },
+      isLoading: false,
+      sessionError: null,
+      login: jest.fn(),
+      logout: jest.fn(),
+      retrySession: jest.fn(),
+    }
+
+    render(
+      <AuthContext.Provider value={authValue}>
+        <I18nProvider>
+          <SampleConsumer />
+        </I18nProvider>
+      </AuthContext.Provider>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'toggle' }))
+
+    expect(jest.mocked(updatePreferredLocale)).toHaveBeenCalledWith('en')
+    expect(screen.getByTestId('locale')).toHaveTextContent('en')
   })
 })
