@@ -97,7 +97,7 @@ group :development, :test do
   gem 'rswag-specs'
   gem 'rswag-ui'
 
-  gem 'webmock', '~> 5.1'
+  gem 'webmock', '~> 6.0'
 
   gem 'dotenv-rails'
 end
