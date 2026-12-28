@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useTranslation } from 'react-i18next'
 import { I18nProvider, i18n, resources } from '@/i18n'
 import { storeLocale } from '@/i18n/storage'
@@ -181,5 +181,118 @@ describe('i18n', () => {
 
     expect(jest.mocked(updatePreferredLocale)).toHaveBeenCalledWith('en')
     expect(screen.getByTestId('locale')).toHaveTextContent('en')
+  })
+  it('serializes overlapping locale saves so the latest selection is persisted', async () => {
+    let resolveFirst!: (value: AuthContextValue['user']) => void
+    jest
+      .mocked(updatePreferredLocale)
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveFirst = resolve as (value: AuthContextValue['user']) => void
+          }),
+      )
+      .mockResolvedValueOnce({
+        id: 1,
+        email: 'user@example.com',
+        platform_role: 'user',
+        preferred_locale: 'uk',
+      })
+
+    const authValue: AuthContextValue = {
+      user: {
+        id: 1,
+        email: 'user@example.com',
+        platform_role: 'user',
+        preferred_locale: 'uk',
+      },
+      isLoading: false,
+      sessionError: null,
+      login: jest.fn(),
+      logout: jest.fn(),
+      retrySession: jest.fn(),
+    }
+
+    render(
+      <AuthContext.Provider value={authValue}>
+        <I18nProvider>
+          <SampleConsumer />
+        </I18nProvider>
+      </AuthContext.Provider>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'toggle' }))
+    fireEvent.click(screen.getByRole('button', { name: 'toggle' }))
+
+    expect(jest.mocked(updatePreferredLocale)).toHaveBeenCalledTimes(1)
+    expect(jest.mocked(updatePreferredLocale)).toHaveBeenNthCalledWith(1, 'en')
+
+    resolveFirst({
+      id: 1,
+      email: 'user@example.com',
+      platform_role: 'user',
+      preferred_locale: 'en',
+    })
+
+    await waitFor(() => {
+      expect(jest.mocked(updatePreferredLocale)).toHaveBeenCalledTimes(2)
+    })
+    expect(jest.mocked(updatePreferredLocale)).toHaveBeenNthCalledWith(2, 'uk')
+  })
+
+  it('retries persisting the locale when the previous save failed', async () => {
+    jest
+      .mocked(updatePreferredLocale)
+      .mockRejectedValueOnce(new Error('Network error'))
+      .mockResolvedValueOnce({
+        id: 1,
+        email: 'user@example.com',
+        platform_role: 'user',
+        preferred_locale: 'en',
+      })
+
+    function ExplicitLocaleConsumer() {
+      const { setLocale } = useLocale()
+      return (
+        <button type="button" onClick={() => setLocale('en')}>
+          select-en
+        </button>
+      )
+    }
+
+    const authValue: AuthContextValue = {
+      user: {
+        id: 1,
+        email: 'user@example.com',
+        platform_role: 'user',
+        preferred_locale: 'uk',
+      },
+      isLoading: false,
+      sessionError: null,
+      login: jest.fn(),
+      logout: jest.fn(),
+      retrySession: jest.fn(),
+    }
+
+    render(
+      <AuthContext.Provider value={authValue}>
+        <I18nProvider>
+          <ExplicitLocaleConsumer />
+        </I18nProvider>
+      </AuthContext.Provider>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'select-en' }))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    fireEvent.click(screen.getByRole('button', { name: 'select-en' }))
+
+    await waitFor(() => {
+      expect(jest.mocked(updatePreferredLocale)).toHaveBeenCalledTimes(2)
+    })
+
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    fireEvent.click(screen.getByRole('button', { name: 'select-en' }))
+    expect(jest.mocked(updatePreferredLocale)).toHaveBeenCalledTimes(2)
   })
 })
