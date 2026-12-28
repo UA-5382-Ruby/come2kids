@@ -106,9 +106,10 @@ export function RegisterPage() {
     setRegisterError(null)
 
     try {
-      const response = await registerRequest(values)
+      const email = values.email ?? ''
+      const response = await registerRequest({ ...values, email })
       navigate('/register/check-email', {
-        state: { email: response.user.email || values.email },
+        state: { email: response.user.email || email },
       })
     } catch (error: unknown) {
       if (error instanceof ApiRequestError) {
