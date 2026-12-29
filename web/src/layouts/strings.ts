@@ -579,6 +579,9 @@ export const checkInStrings: LocaleMap<{
   cameraHint: string
   manualHint: string
   qrAlt: string
+  qrCaption: string
+  modeQr: string
+  modeCamera: string
   placeholderTitle: string
   placeholderText: string
   successTitle: string
@@ -609,7 +612,10 @@ export const checkInStrings: LocaleMap<{
     cameraError: 'Немає доступу до камери. Введіть код квитка вручну.',
     cameraHint: 'Наведіть камеру на QR-код квитка',
     manualHint: 'або введіть код вручну',
-    qrAlt: 'QR-код квитка',
+    qrAlt: 'QR-код для check-in цієї події',
+    qrCaption: 'Відскануйте телефоном — відкриється check-in цієї події',
+    modeQr: 'QR-код',
+    modeCamera: 'Камера',
     placeholderTitle: 'Результат перевірки з’явиться тут',
     placeholderText: 'Відскануйте QR-код або введіть код квитка',
     successTitle: 'Вхід дозволено',
@@ -640,7 +646,10 @@ export const checkInStrings: LocaleMap<{
     cameraError: 'Camera unavailable. Enter the ticket code manually.',
     cameraHint: 'Point the camera at the ticket QR code',
     manualHint: 'or enter the code manually',
-    qrAlt: 'Ticket QR code',
+    qrAlt: "QR code for this event's check-in",
+    qrCaption: "Scan with a phone — this event's check-in opens",
+    modeQr: 'QR code',
+    modeCamera: 'Camera',
     placeholderTitle: 'The check result will appear here',
     placeholderText: 'Scan the QR code or enter the ticket code',
     successTitle: 'Entry allowed',

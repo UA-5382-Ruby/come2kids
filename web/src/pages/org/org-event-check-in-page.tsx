@@ -1,3 +1,4 @@
+import type { IScannerControls } from '@zxing/browser'
 import {
   AlertTriangle,
   Building,
@@ -8,7 +9,8 @@ import {
   XCircle,
   type LucideIcon,
 } from 'lucide-react'
-import { useCallback, useRef, useState, type FormEvent } from 'react'
+import { toDataURL } from 'qrcode'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useParams } from 'react-router-dom'
 
 import { Alert, Button, EmptyState, Input, Skeleton } from '@/components'
@@ -119,6 +121,181 @@ function CheckInResultCard({ state, title, description }: CheckInResultCardProps
       <Icon size={32} strokeWidth={2} aria-hidden="true" className={iconClass} />
       <p className="text-base font-bold text-ink-900">{title}</p>
       {description && <p className="text-xs text-ink-600">{description}</p>}
+    </div>
+  )
+}
+
+const DUPLICATE_WINDOW_MS = 2000
+const FRAME_KINDS = new Set(['NotFoundException', 'ChecksumException', 'FormatException'])
+
+function isFrameError(error: unknown): boolean {
+  const getKind = (error as { getKind?: unknown } | null)?.getKind
+  return typeof getKind === 'function' && FRAME_KINDS.has((getKind as () => string).call(error))
+}
+
+type HolderMode = 'qr' | 'camera'
+
+interface CheckInHolderProps {
+  eventId: number
+  s: CheckInStrings
+  onScan: (code: string) => void
+}
+
+function CheckInHolder({ eventId, s, onScan }: CheckInHolderProps) {
+  const [mode, setMode] = useState<HolderMode>('qr')
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div role="group" aria-label={s.scanTitle} className="flex gap-2">
+        {(['qr', 'camera'] as const).map((value) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={mode === value}
+            onClick={() => setMode(value)}
+            className={cn(
+              'inline-flex cursor-pointer items-center rounded-full border-2 px-4 py-2 text-sm font-semibold transition-colors focus-visible:shadow-focus-ring focus-visible:outline-none',
+              mode === value
+                ? 'border-brand bg-brand-subtle text-brand'
+                : 'border-border-subtle text-ink-600',
+            )}
+          >
+            {value === 'qr' ? s.modeQr : s.modeCamera}
+          </button>
+        ))}
+      </div>
+      {mode === 'qr' ? (
+        <QrPanel key={eventId} eventId={eventId} s={s} />
+      ) : (
+        <CameraPanel s={s} onScan={onScan} />
+      )}
+    </div>
+  )
+}
+
+interface QrPanelProps {
+  eventId: number
+  s: CheckInStrings
+}
+
+function QrPanel({ eventId, s }: QrPanelProps) {
+  const origin = window.location.origin
+  const [dataUrl, setDataUrl] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    toDataURL(`${origin}/org/events/${eventId}/check-in`, {
+      margin: 1,
+      width: 512,
+      errorCorrectionLevel: 'M',
+      color: { dark: '#1a1208', light: '#ffffff' },
+    })
+      .then((url) => {
+        if (!cancelled) setDataUrl(url)
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [eventId, origin])
+
+  return (
+    <div className="flex aspect-video flex-col items-center justify-center gap-3 rounded-md bg-ink-900 p-6">
+      {dataUrl ? (
+        <>
+          <div className="flex min-h-0 w-full flex-1 items-center justify-center">
+            <div className="aspect-square h-full max-w-full rounded-lg bg-white p-3">
+              <img src={dataUrl} alt={s.qrAlt} className="h-full w-full object-contain" />
+            </div>
+          </div>
+          <p className="text-xs text-white/80">{s.qrCaption}</p>
+        </>
+      ) : (
+        <>
+          <ScanLine aria-hidden="true" className="size-10 text-white" />
+          <p className="text-xs text-white/80">{s.cameraHint}</p>
+        </>
+      )}
+    </div>
+  )
+}
+
+interface CameraPanelProps {
+  s: CheckInStrings
+  onScan: (code: string) => void
+}
+
+function CameraPanel({ s, onScan }: CameraPanelProps) {
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const onScanRef = useRef(onScan)
+  const [cameraFailed, setCameraFailed] = useState(false)
+
+  useEffect(() => {
+    onScanRef.current = onScan
+  }, [onScan])
+
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video) return
+
+    let cancelled = false
+    let controls: IScannerControls | undefined
+    let lastCode = ''
+    let lastAt = 0
+
+    import('@zxing/browser')
+      .then(({ BrowserMultiFormatReader }) => {
+        if (cancelled) return undefined
+        return new BrowserMultiFormatReader().decodeFromVideoDevice(
+          undefined,
+          video,
+          (result, error, scanControls) => {
+            if (cancelled) return
+            if (result) {
+              const text = result.getText()
+              const now = Date.now()
+              const isDuplicate = text === lastCode && now - lastAt < DUPLICATE_WINDOW_MS
+              lastCode = text
+              lastAt = now
+              if (!isDuplicate) onScanRef.current(text)
+            } else if (error && !isFrameError(error)) {
+              ;(controls ?? scanControls)?.stop()
+              setCameraFailed(true)
+            }
+          },
+        )
+      })
+      .then((c) => {
+        if (!c) return
+        if (cancelled) c.stop()
+        else controls = c
+      })
+      .catch(() => {
+        if (!cancelled) setCameraFailed(true)
+      })
+
+    return () => {
+      cancelled = true
+      controls?.stop()
+    }
+  }, [])
+
+  return (
+    <div className="relative aspect-video overflow-hidden rounded-md bg-ink-900">
+      <video
+        ref={videoRef}
+        muted
+        playsInline
+        aria-hidden="true"
+        hidden={cameraFailed}
+        className="absolute inset-0 h-full w-full object-cover"
+      />
+      {cameraFailed && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6">
+          <ScanLine aria-hidden="true" className="size-10 text-white" />
+          <p className="text-xs text-white/80">{s.cameraHint}</p>
+        </div>
+      )}
     </div>
   )
 }
@@ -273,10 +450,7 @@ function CheckInWorkspace({ organizationId, eventId }: CheckInWorkspaceProps) {
 
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_360px]">
         <div className="flex flex-col gap-4 rounded-lg border border-border-subtle bg-surface-raised p-5">
-          <div className="flex aspect-video flex-col items-center justify-center gap-3 rounded-md bg-ink-900 p-6">
-            <ScanLine aria-hidden="true" className="size-10 text-white" />
-            <p className="text-xs text-white/80">{s.cameraHint}</p>
-          </div>
+          <CheckInHolder eventId={eventId} s={s} onScan={check} />
 
           <p className="text-center text-xs text-ink-400">{s.manualHint}</p>
 
