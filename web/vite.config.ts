@@ -10,7 +10,7 @@ export default defineConfig(({ mode }) => {
   const backendUrl = env.VITE_BACKEND_URL || 'http://localhost:3000'
 
   return {
-    plugins: [react(), tailwindcss(), basicSsl()],
+    plugins: [react(), tailwindcss(), ...(process.env.DEV_HTTPS === '1' ? [basicSsl()] : [])],
     define: {
       __API_BASE_URL__: JSON.stringify(env.VITE_API_BASE_URL ?? ''),
     },
