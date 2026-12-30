@@ -3,6 +3,7 @@ export const validation = {
   email: 'Enter a valid email address',
   phone: 'Enter a valid phone number',
   passwordMin: 'Password must be at least {{min}} characters',
+  passwordComplexity: 'Password must be at least 8 characters and include a letter and a number',
   passwordMismatch: 'Passwords do not match',
   minLength: 'Minimum length is {{min}} characters',
   maxLength: 'Maximum length is {{max}} characters',

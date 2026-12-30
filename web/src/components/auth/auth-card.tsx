@@ -6,6 +6,7 @@ import { cn } from '@/utils'
 export interface AuthCardProps extends Omit<ComponentPropsWithRef<'section'>, 'title'> {
   title: ReactNode
   subtitle?: ReactNode
+  icon?: ReactNode
   footer?: ReactNode
 }
 
@@ -19,6 +20,7 @@ export function AuthCard({
   title,
   subtitle,
   footer,
+  icon,
   className,
   children,
   ...props
@@ -34,6 +36,7 @@ export function AuthCard({
       )}
       {...props}
     >
+      {icon && <div className="flex justify-center">{icon}</div>}
       <h1 id={titleId} className="font-heading text-3xl font-bold leading-tight text-ink-900">
         {title}
       </h1>
