@@ -8,16 +8,32 @@ import {
   type AxiosResponse,
   type InternalAxiosRequestConfig,
 } from 'axios'
+import { BrowserMultiFormatReader } from '@zxing/browser'
+import { toDataURL, type QRCodeToDataURLOptions } from 'qrcode'
 import { AuthProvider } from '@/context'
 import { i18n } from '@/i18n'
 import { OrgEventCheckInPage } from '@/pages'
 import { apiClient } from '@/services'
 
 jest.mock('@zxing/browser', () => ({
-  BrowserMultiFormatReader: jest.fn().mockImplementation(() => ({
-    decodeFromVideoDevice: jest.fn().mockRejectedValue(new Error('camera unavailable')),
-  })),
+  BrowserMultiFormatReader: jest.fn(),
 }))
+
+jest.mock('qrcode', () => ({
+  toDataURL: jest.fn(),
+}))
+
+const toDataURLMock = jest.mocked(
+  toDataURL as (text: string, options?: QRCodeToDataURLOptions) => Promise<string>,
+)
+
+type DecodeCallback = (
+  result: { getText: () => string } | undefined,
+  error: Error | undefined,
+  controls: { stop: () => void },
+) => void
+
+let qrCalls = 0
 
 const createObjectURLMock = jest.fn(() => 'blob:ticket-pdf')
 const revokeObjectURLMock = jest.fn()
@@ -170,9 +186,19 @@ describe('OrgEventCheckInPage', () => {
     createObjectURLMock.mockClear()
     revokeObjectURLMock.mockClear()
     checkedIn = 48
+    qrCalls = 0
     localStorage.clear()
     routes = makeRoutes()
     apiClient.defaults.adapter = adapter
+    toDataURLMock.mockReset()
+    toDataURLMock.mockImplementation(async () => `data:image/png;base64,QR-${(qrCalls += 1)}`)
+    jest.mocked(BrowserMultiFormatReader).mockReset()
+    jest.mocked(BrowserMultiFormatReader).mockImplementation(
+      () =>
+        ({
+          decodeFromVideoDevice: jest.fn().mockRejectedValue(new Error('camera unavailable')),
+        }) as unknown as BrowserMultiFormatReader,
+    )
     await act(() => i18n.changeLanguage('uk'))
   })
 
@@ -180,8 +206,8 @@ describe('OrgEventCheckInPage', () => {
     apiClient.defaults.adapter = originalAdapter
   })
 
-  it('renders the heading, idle placeholder, counter and the camera fallback', async () => {
-    renderPage()
+  it('renders the heading, idle placeholder, counter and the QR holder by default', async () => {
+    const { container } = renderPage()
 
     await screen.findByRole('heading', { level: 1, name: 'Вхід на подію' })
     expect(await screen.findByText(`CHECK-IN · ${eventTitle.toUpperCase()}`)).toBeInTheDocument()
@@ -192,7 +218,98 @@ describe('OrgEventCheckInPage', () => {
       'aria-valuenow',
       '48',
     )
-    expect(screen.getByText('Наведіть камеру на QR-код квитка')).toBeInTheDocument()
+
+    const qrImage = await screen.findByRole('img', { name: 'QR-код для check-in цієї події' })
+    expect(qrImage).toHaveAttribute('src', 'data:image/png;base64,QR-1')
+    expect(
+      screen.getByText('Відскануйте телефоном — відкриється check-in цієї події'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'QR-код' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Камера' })).toHaveAttribute('aria-pressed', 'false')
+    expect(container.querySelector('video')).not.toBeInTheDocument()
+    expect(toDataURLMock).toHaveBeenCalledWith(`${window.location.origin}/org/events/7/check-in`, {
+      margin: 1,
+      width: 512,
+      errorCorrectionLevel: 'M',
+      color: { dark: '#1a1208', light: '#ffffff' },
+    })
+  })
+
+  it('switches to camera mode and shows the fallback when the camera is unavailable', async () => {
+    const user = userEvent.setup()
+    const { container } = renderPage()
+    await screen.findByRole('heading', { level: 1, name: 'Вхід на подію' })
+    await screen.findByRole('img', { name: 'QR-код для check-in цієї події' })
+
+    await user.click(screen.getByRole('button', { name: 'Камера' }))
+
+    expect(screen.getByRole('button', { name: 'Камера' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'QR-код' })).toHaveAttribute('aria-pressed', 'false')
+    expect(
+      screen.queryByRole('img', { name: 'QR-код для check-in цієї події' }),
+    ).not.toBeInTheDocument()
+    expect(await screen.findByText('Наведіть камеру на QR-код квитка')).toBeInTheDocument()
+    const video = container.querySelector('video')
+    expect(video).toBeInTheDocument()
+    expect(video).not.toBeVisible()
+    expect(jest.mocked(BrowserMultiFormatReader)).toHaveBeenCalled()
+    expect(screen.getByLabelText('Код квитка')).toBeInTheDocument()
+  })
+
+  it('regenerates the QR when switching back from camera mode', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    const initial = await screen.findByRole('img', { name: 'QR-код для check-in цієї події' })
+    expect(initial).toHaveAttribute('src', 'data:image/png;base64,QR-1')
+
+    await user.click(screen.getByRole('button', { name: 'Камера' }))
+    await screen.findByText('Наведіть камеру на QR-код квитка')
+    await user.click(screen.getByRole('button', { name: 'QR-код' }))
+
+    const regenerated = await screen.findByRole('img', { name: 'QR-код для check-in цієї події' })
+    expect(regenerated).toHaveAttribute('src', 'data:image/png;base64,QR-2')
+    expect(toDataURLMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps the page usable with the camera-hint fallback when QR generation fails', async () => {
+    toDataURLMock.mockRejectedValueOnce(new Error('canvas unavailable'))
+    renderPage()
+
+    await screen.findByRole('heading', { level: 1, name: 'Вхід на подію' })
+    expect(await screen.findByText('Наведіть камеру на QR-код квитка')).toBeInTheDocument()
+    expect(
+      screen.queryByRole('img', { name: 'QR-код для check-in цієї події' }),
+    ).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Код квитка')).toBeInTheDocument()
+  })
+
+  it('checks in a ticket decoded by the camera', async () => {
+    const stop = jest.fn()
+    let decodeCallback: DecodeCallback
+    jest.mocked(BrowserMultiFormatReader).mockImplementation(
+      () =>
+        ({
+          decodeFromVideoDevice: jest
+            .fn()
+            .mockImplementation((_id, _video, callback: DecodeCallback) => {
+              decodeCallback = callback
+              return Promise.resolve({ stop })
+            }),
+        }) as unknown as BrowserMultiFormatReader,
+    )
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByRole('heading', { level: 1, name: 'Вхід на подію' })
+
+    await user.click(screen.getByRole('button', { name: 'Камера' }))
+    await waitFor(() => expect(decodeCallback).toBeDefined())
+
+    act(() => decodeCallback({ getText: () => 'QR-CAMERA-1' }, undefined, { stop }))
+
+    const result = await screen.findByRole('status')
+    expect(result).toHaveAttribute('data-state', 'success')
+    expect(postedBody()).toEqual({ qr_token: 'QR-CAMERA-1' })
+    expect(await screen.findByText('49 / 60')).toBeInTheDocument()
   })
 
   it('checks in a manual code, shows the success card and refreshes the counter', async () => {
